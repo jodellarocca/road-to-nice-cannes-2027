@@ -1,6 +1,6 @@
 import {createHmac} from 'node:crypto';
 import '../team-core.js';
-const {sharedView}=globalThis.ROAD_TEAM_CORE;
+const {sharedView,filterResponses}=globalThis.ROAD_TEAM_CORE;
 export function configuredTeam(raw,accounts,secret){
  try{const parsed=JSON.parse(raw||'[]');if(!Array.isArray(parsed)||parsed.length<2||parsed.length>8||parsed.some(e=>typeof e!=='string'))return null;
  const members=parsed.map(e=>e.trim().toLowerCase()).sort();if(new Set(members).size!==members.length||!members.every(e=>accounts.has(e)))return null;
@@ -17,6 +17,6 @@ export function createTeam({cfg,raw,google,latestCarnet,json,accountId}){
   const own=sharedView(await read(p.email),team.id,accountId(p));
   if(!own)return json(res,200,{configured:true,group:team.id,capacity:team.members.length,participating:false,members:[]});
   const results=await Promise.allSettled(team.members.filter(e=>e!==p.email).map(async email=>sharedView(await read(email),team.id,accountId({email}))));
-  return json(res,200,{configured:true,group:team.id,capacity:team.members.length,participating:true,members:[own,...results.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)],unavailable:results.filter(x=>x.status==='rejected').length});
+  return json(res,200,{configured:true,group:team.id,capacity:team.members.length,participating:true,members:filterResponses([own,...results.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)]),unavailable:results.filter(x=>x.status==='rejected').length});
  }
 }
