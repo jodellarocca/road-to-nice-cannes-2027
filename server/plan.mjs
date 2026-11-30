@@ -5,10 +5,10 @@ export function validPlan(x){return !!x&&date(x.date)&&categories.includes(x.typ
 const sig=r=>r?[String(r[1]??''),String(r[2]??''),String(r[3]??'')]:null;
 export function createPlan({cfg,google,json,body,accountId}){
  const queues=new Map();
- return async function(req,res,p){
+ return async function(req,res,p,bulk=false){
   if(req.method!=='POST'||req.headers.origin!==cfg.origin||!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,403,{error:'write denied'});
   if(req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});
-  const x=await body(req),batch=Array.isArray(x?.entries);if(batch){const now=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}),max=new Date(Date.parse(now+'T12:00:00Z')+20*86400000).toISOString().slice(0,10);if(!x.entries.length||x.entries.length>7||new Set(x.entries.map(e=>e?.date)).size!==x.entries.length||!x.entries.every(e=>validPlan(e)&&e.base===null&&e.date>now&&e.date<=max))return json(res,400,{error:'invalid proposal'});}else if(!validPlan(x))return json(res,400,{error:'invalid session'});
+  const x=await body(req,bulk?1000000:65536),batch=Array.isArray(x?.entries);if(bulk&&!batch)return json(res,400,{error:'invalid import'});if(batch){const now=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}),max=new Date(Date.parse(now+'T12:00:00Z')+(bulk?730:20)*86400000).toISOString().slice(0,10);if(!x.entries.length||x.entries.length>(bulk?366:7)||new Set(x.entries.map(e=>e?.date)).size!==x.entries.length||!x.entries.every(e=>validPlan(e)&&e.base===null&&(bulk?e.date>=now:e.date>now)&&e.date<=max))return json(res,400,{error:'invalid proposal'});}else if(!validPlan(x))return json(res,400,{error:'invalid session'});
   const sheet=cfg.accounts.get(p.email);if(!sheet)return json(res,403,{error:'account denied'});
   const previous=queues.get(sheet)||Promise.resolve();
   const job=previous.catch(()=>{}).then(async()=>{

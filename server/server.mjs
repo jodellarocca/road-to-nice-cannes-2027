@@ -33,7 +33,7 @@ try{
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
   console.info('ROAD CONFIG: OK');
 }catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
-const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','devices.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','devices.js','plan-import-core.js','plan-import.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
 function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
@@ -43,7 +43,7 @@ function cookies(req){return Object.fromEntries(String(req.headers.cookie||'').s
 function seal(obj){const body=base64(JSON.stringify(obj));return body+'.'+createHmac('sha256',cfg.secret).update(body).digest('base64url');}
 function open(raw,purpose){try{if(typeof raw!=='string'||raw.length>4096)return null;const [body,signature,extra]=raw.split('.');if(extra||!signature)return null;const expected=createHmac('sha256',cfg.secret).update(body).digest(),actual=Buffer.from(signature,'base64url');if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;const p=JSON.parse(Buffer.from(body,'base64url').toString('utf8'));return p.kind===purpose&&Number.isFinite(p.exp)&&p.exp>Date.now()?p:null;}catch{return null;}}
 function session(req){const p=open(cookies(req)[sessionCookie],'session');return p&&cfg.accounts.has(p.email)?p:null;}
-async function body(req){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>65536)throw Error('body');chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
+async function body(req,max=65536){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>max)throw Error('body');chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
 async function form(url,params){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('upstream authorization');return await r.json();}
 async function serviceToken(){if(access&&access.exp>Date.now()+60000)return access.token;const now=Math.floor(Date.now()/1000),j=base64(JSON.stringify({alg:'RS256',typ:'JWT'}))+'.'+base64(JSON.stringify({iss:cfg.svc.client_email,scope,aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600}));const assertion=j+'.'+rsaSign('RSA-SHA256',Buffer.from(j),cfg.svc.private_key).toString('base64url');const x=await form('https://oauth2.googleapis.com/token',{grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion});if(typeof x.access_token!=='string'||!Number.isFinite(Number(x.expires_in)))throw Error('token');access={token:x.access_token,exp:Date.now()+Number(x.expires_in)*1000};return access.token;}
 const reads=new Set(['Planning!A1:G','Planning!A1:E',"'Historique Garmin'!A1:K","'Récupération Garmin'!A1:P","'Détails Garmin'!A1:U","'Bilans coach'!A1:G","'Sauvegardes application'!A1:D"]);
@@ -162,6 +162,7 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   if(path==='/api/carnet')return await carnet(req,res,p);
   if(path==='/api/team')return await roadTeam(req,res,p);
   if(path==='/api/plan')return await roadPlan(req,res,p);
+  if(path==='/api/plan-import')return await roadPlan(req,res,p,true);
   if(path==='/api/ideas')return await roadIdeas(req,res,p);
   if(path==='/api/sport-import')return await sportImport(req,res,p);
   if(path==='/api/manual-recovery')return await roadManualRecovery(req,res,p);
