@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';await import('../nutrition.js');const {compute}=globalThis.ROAD_NUTRITION;
+const gel={id:'g',name:'Gel test',kind:'Gel',portion:'1',carbs:25,water:0,sodium:null,tested:'Non testé'};
+const base={id:'p',name:'Test',minutes:100,km:15,target:60,first:25,interval:25,waterRate:null,product:'g',quantity:1,second:'',secondQty:0,note:''};
+test('schedule excludes finish, counts labels, and preserves missing hydration and sodium',()=>{const r=compute(base,[gel]);assert.deepEqual(r.times,[25,50,75]);assert.equal(r.carbs,75);assert.equal(r.rate,45);assert.equal(r.water,null);assert.equal(r.sodium,null)});
+test('adds second product without double counting water or carbohydrates',()=>{const drink={...gel,id:'d',kind:'Boisson',water:500,carbs:30,sodium:250};const r=compute({...base,second:'d',secondQty:2,waterRate:300},[gel,drink]);assert.equal(r.carbs,135);assert.equal(r.productWater,1000);assert.equal(r.water,1500);assert.equal(r.sodium,null)});
+test('rejects invalid time and missing product',()=>{assert.throws(()=>compute({...base,first:100},[gel]));assert.throws(()=>compute(base,[]));});
