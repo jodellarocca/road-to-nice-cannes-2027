@@ -21,3 +21,18 @@ jobs:
         run: |
           set -e
           for f in *.js server/*.mjs; do node --check "$f"; done
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Installer Playwright pour les tests uniquement
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - name: Installer Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Parcours mobile et ordinateur
+        run: node server/browser-smoke.mjs
