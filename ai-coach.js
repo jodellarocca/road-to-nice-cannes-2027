@@ -1,0 +1,21 @@
+(()=>{'use strict';
+const $=i=>document.getElementById(i),priv=window.roadPrivate,api=window.ROAD_AI_COACH,el=(tag,t,c)=>{const a=document.createElement(tag);if(t)a.textContent=t;if(c)a.className=c;return a},today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+let account='',epoch=0,planning=[],loaded=false,busy=false,proposal=null,link='',notice='',linkBusy=false;
+$('aiCoachPrompt').textContent=api.prompt;
+function render(){const ready=!!priv?.ready;for(const id of ['aiCoachInput','aiCoachAnalyze'])$(id).disabled=!ready||!loaded||busy;$('aiCoachCopy').disabled=!ready||!link;$('aiCoachLink').hidden=!link;if(link)$('aiCoachLink').href=link;else $('aiCoachLink').removeAttribute('href');$('aiCoachLoad').disabled=!ready||linkBusy;
+ $('aiCoachStatus').textContent=notice||(!ready?'Connecte ton compte Google.':!loaded?'Chargement du planning…':'Ton coach propose, tu décides. Aucune écriture directe par ChatGPT.');
+ $('aiCoachApply').hidden=!proposal;$('aiCoachApply').disabled=!ready||!loaded||busy||!proposal||!$('aiCoachConfirm').checked;$('aiCoachConsent').hidden=!proposal;$('aiCoachConfirm').disabled=!ready||busy;
+ const box=$('aiCoachPreview');box.replaceChildren();if(proposal)for(const a of proposal){const c=el('article','','team-item');c.append(el('strong',a.date+' · '+a.type),el('small','Avant : '+a.base[1],'muted'),el('p',a.base[2]),el('strong','Après : '+a.title),el('p',a.detail),el('small','Pourquoi : '+a.reason,'muted'));box.append(c)}
+}
+async function loadLink(){if(!priv?.ready||linkBusy)return;const a=priv.account,v=epoch;linkBusy=true;render();try{const r=await fetch('/api/coach-link',{credentials:'same-origin',cache:'no-store',headers:{'X-Road-Account':a}}),x=await r.json();if(v!==epoch||priv.account!==a)return;if(!r.ok||!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[a-zA-Z0-9_-]+\/edit$/.test(x.url))throw Error('Lien non disponible.');link=x.url;notice='Lien individuel disponible.'}catch(e){if(v===epoch)notice=e.message}finally{if(v===epoch){linkBusy=false;render()}}}
+$('aiCoachLoad').onclick=loadLink;
+$('aiCoachCopy').onclick=async()=>{if(!link)return;try{await navigator.clipboard.writeText(api.prompt+'\nMon carnet : '+link);notice='Consigne et lien individuel copiés.'}catch{notice='Copie la consigne et le lien manuellement.'}render()};
+function clear(){proposal=null;$('aiCoachConfirm').checked=false;notice='';render()}
+$('aiCoachInput').oninput=clear;$('aiCoachConfirm').onchange=render;
+$('aiCoachAnalyze').onclick=()=>{clear();try{proposal=api.parse($('aiCoachInput').value,planning,today());notice='Vérifie les différences et les justifications.'}catch(e){notice=e.message}render()};
+$('aiCoachApply').onclick=async()=>{if(!priv?.ready||!loaded||busy||!proposal||!$('aiCoachConfirm').checked)return;if(!confirm('Appliquer uniquement ces '+proposal.length+' modifications dans ton planning personnel ?'))return;const a=priv.account,v=epoch,entries=proposal;busy=true;notice='Enregistrement…';render();try{const r=await fetch('/api/coach-adjust',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'X-Road-Account':a,'Content-Type':'application/json'},body:JSON.stringify({entries})}),x=await r.json();if(v!==epoch||priv.account!==a)return;if(!r.ok||x.ok!==true||x.count!==entries.length)throw Error(r.status===409?'Le planning a changé ou une séance est protégée. Demande une proposition actualisée.':'Écriture non confirmée. Vérifie le planning avant de réessayer.');notice=x.count+' modification(s) vérifiée(s).';$('aiCoachInput').value='';proposal=null;$('aiCoachConfirm').checked=false;loaded=false;$('googleRefresh').click()}catch(e){if(v===epoch){notice=e.message;proposal=null;$('aiCoachConfirm').checked=false;loaded=false;$('googleRefresh').click()}}finally{if(v===epoch){busy=false;render()}}};
+function reset(){epoch++;account=priv?.account||'';planning=[];loaded=busy=linkBusy=false;link='';proposal=null;notice='';$('aiCoachInput').value='';$('aiCoachConfirm').checked=false;render()}
+document.addEventListener('road:private-state',()=>{if(!priv?.ready||priv.account!==account)reset();else render()});
+document.addEventListener('road:plan-history',e=>{planning=Array.isArray(e.detail)?e.detail:[];loaded=true;proposal=null;$('aiCoachConfirm').checked=false;render()});
+document.addEventListener('road:history-clear',reset);reset();
+})();

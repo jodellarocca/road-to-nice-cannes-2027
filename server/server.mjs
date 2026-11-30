@@ -33,7 +33,7 @@ try{
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
   console.info('ROAD CONFIG: OK');
 }catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
-const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','devices.js','plan-import-core.js','plan-import.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','devices.js','plan-import-core.js','plan-import.js','ai-coach-core.js','ai-coach.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
 function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
@@ -163,6 +163,8 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   if(path==='/api/team')return await roadTeam(req,res,p);
   if(path==='/api/plan')return await roadPlan(req,res,p);
   if(path==='/api/plan-import')return await roadPlan(req,res,p,true);
+  if(path==='/api/coach-adjust')return await roadPlan(req,res,p,false,true);
+  if(path==='/api/coach-link'&&req.method==='GET'){if(req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});const sheet=cfg.accounts.get(p.email);if(!sheet)return json(res,403,{error:'account denied'});return json(res,200,{url:'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(sheet)+'/edit'});}
   if(path==='/api/ideas')return await roadIdeas(req,res,p);
   if(path==='/api/sport-import')return await sportImport(req,res,p);
   if(path==='/api/manual-recovery')return await roadManualRecovery(req,res,p);
