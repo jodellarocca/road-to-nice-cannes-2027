@@ -23,6 +23,6 @@ export function createPlan({cfg,google,json,body,accountId}){
    else{const r=await google(sheet,'/values/'+encodeURIComponent('Planning!A:G')+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[[x.date,...next,false,'',stamp]]});if(r.updates?.updatedRows!==1)throw Error('append not confirmed')}
    const check=(await read()).filter((r,i)=>i>0&&r[0]===x.date);if(check.length!==1||JSON.stringify(sig(check[0]))!==JSON.stringify(next))throw Error('planning readback');
    return json(res,200,{ok:true});
-  });queues.set(sheet,job);try{await job}finally{if(queues.get(sheet)===job)queues.delete(sheet)}
+  });queues.set(sheet,job);try{return await job}finally{if(queues.get(sheet)===job)queues.delete(sheet)}
  }
 }
