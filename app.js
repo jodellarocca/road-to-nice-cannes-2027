@@ -28,5 +28,7 @@ $('checkUpdate').onclick=()=>checkUpdate(true);$('reloadApp').onclick=reloadApp;
 $('quickUpdateSettings').onclick=()=>go('reglages','updatePanel');
 updateDisplay();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn);
-checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});window.addEventListener('online',()=>checkUpdate(true));setInterval(()=>{if(!document.hidden)checkUpdate()},300000);
+function focusUpdate(){const strip=$('updateStrip');strip.scrollIntoView({block:'start'});$('quickUpdate').focus({preventScroll:true});checkUpdate(true)}
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='road-open-update')focusUpdate()});
+if(new URL(location.href).searchParams.get('update')==='1'){const u=new URL(location.href);u.searchParams.delete('update');history.replaceState(null,'',u.href);focusUpdate()}else checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});window.addEventListener('online',()=>checkUpdate(true));setInterval(()=>{if(!document.hidden)checkUpdate()},300000);
 })();

@@ -129,7 +129,7 @@ async function sportImport(req,res,p){
  });
  importQueues.set(sheet,job);try{return await job;}finally{if(importQueues.get(sheet)===job)importQueues.delete(sheet);}
 }
-const roadPush=cfg?createRoadPush({cfg,google:carnetGoogle,latestCarnet,json,body,accountId,cronToken:E.ROAD_PUSH_CRON_TOKEN,teamRaw:E.ROAD_TEAM_JSON}):null;
+const roadPush=cfg?createRoadPush({cfg,google:carnetGoogle,latestCarnet,json,body,accountId,cronToken:E.ROAD_PUSH_CRON_TOKEN,teamRaw:E.ROAD_TEAM_JSON,releaseVersion:async()=>{const page=await readFile(resolve(root,'index.html'),'utf8');return page.match(/Interface\s+(\d+(?:\.\d+)+)<\/footer>/)?.[1]||''}}):null;
 const roadTeam=cfg?createTeam({cfg,raw:E.ROAD_TEAM_JSON,google:carnetGoogle,latestCarnet,json,accountId}):null;
 const roadPlan=cfg?createPlan({cfg,google:carnetGoogle,json,body,accountId}):null;
 const roadManualRecovery=cfg?createManualRecovery({cfg,google:carnetGoogle,json,body,accountId}):null;
@@ -156,6 +156,7 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   if(path==='/auth/logout'&&req.method==='POST'&&req.headers.origin===cfg.origin){res.setHeader('Set-Cookie',cookie(sessionCookie,'',0));return json(res,200,{ok:true});}
   if(path==='/api/push/daily')return roadPush.daily(req,res);
   if(path==='/api/push/feedback')return roadPush.feedback(req,res);
+  if(path==='/api/push/release')return roadPush.release(req,res);
   const p=session(req);if(!p)return json(res,401,{error:'authentication required'});
   if(path.startsWith('/api/push/'))return roadPush.handle(req,res,p,path);
   if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp,account:accountId(p)});

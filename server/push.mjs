@@ -8,7 +8,11 @@ export function validSubscription(s){try{if(!s||typeof s.endpoint!=='string'||s.
 export function vapidFromSecret(secret){const ec=createECDH('prime256v1');for(let i=0;;i++){try{ec.setPrivateKey(createHmac('sha256',secret).update('road-webpush-vapid-v1:'+i).digest());break}catch{if(i>20)throw Error('key derivation')}}const pub=ec.getPublicKey(),d=ec.getPrivateKey();return {publicKey:b64(pub),privateKey:createPrivateKey({format:'jwk',key:{kty:'EC',crv:'P-256',x:b64(pub.subarray(1,33)),y:b64(pub.subarray(33,65)),d:b64(d)}})}}
 export function encryptedMessage(s,payload){const ua=Buffer.from(s.keys.p256dh,'base64url'),auth=Buffer.from(s.keys.auth,'base64url'),ec=createECDH('prime256v1');ec.generateKeys();const pub=ec.getPublicKey(),shared=ec.computeSecret(ua),salt=randomBytes(16),info=Buffer.concat([Buffer.from('WebPush: info\0'),ua,pub]),ikm=Buffer.from(hkdfSync('sha256',shared,auth,info,32)),cek=Buffer.from(hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: aes128gcm\0'),16)),nonce=Buffer.from(hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: nonce\0'),12)),c=createCipheriv('aes-128-gcm',cek,nonce),plain=Buffer.concat([Buffer.from(payload),Buffer.from([2])]),data=Buffer.concat([c.update(plain),c.final(),c.getAuthTag()]),r=Buffer.alloc(5);r.writeUInt32BE(4096,0);r[4]=pub.length;return Buffer.concat([salt,r,pub,data])}
 function authorization(v,endpoint,subject){const aud=new URL(endpoint).origin,j=b64(JSON.stringify({typ:'JWT',alg:'ES256'}))+'.'+b64(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+3600,sub:subject}));return 'vapid t='+j+'.'+b64(sign('sha256',Buffer.from(j),{key:v.privateKey,dsaEncoding:'ieee-p1363'}))+', k='+v.publicKey}
-async function send(v,s,subject,kind='daily'){const r=await fetch(s.endpoint,{method:'POST',redirect:'error',headers:{Authorization:authorization(v,s.endpoint,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'1800',Urgency:'normal'},body:encryptedMessage(s,JSON.stringify({type:['test','feedback'].includes(kind)?kind:'daily'})),signal:AbortSignal.timeout(15000)});return r.status}
+
+export function validRelease(v){return typeof v==='string'&&/^\d{1,4}(?:\.\d{1,4}){1,3}$/.test(v)}
+export function releasePending(current,last){if(!validRelease(current))return false;if(!validRelease(last))return true;const a=current.split('.').map(Number),b=last.split('.').map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d>0}return false}
+export function shouldRelease({version,last,carnet}){return carnet?.notifications?.prefs?.updates!==false&&releasePending(version,last)}
+async function send(v,s,subject,kind='daily',version=''){const r=await fetch(s.endpoint,{method:'POST',redirect:'error',headers:{Authorization:authorization(v,s.endpoint,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:kind==='release'?'86400':'1800',Urgency:'normal'},body:encryptedMessage(s,JSON.stringify(kind==='release'&&validRelease(version)?{type:'release',version}:{type:['test','feedback'].includes(kind)?kind:'daily'})),signal:AbortSignal.timeout(15000)});return r.status}
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
 const days=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/86400000);
 export function shouldNotify({today,plan,carnet,reports,lastCoach}){const p=carnet?.notifications?.prefs||{},goals=Array.isArray(carnet?.state?.goals)?carnet.state.goals:[];const training=p.training!==false&&plan.some(r=>r[0]===today&&r[4]!==true&&!/repos|rest/i.test(String(r[1]||'')));const dates=goals.filter(g=>g&&g.done!==true).map(g=>g.date);const race=carnet?.prefs?.race;if(race&&!dates.includes(race))dates.push(race);const raceAlert=p.races!==false&&dates.some(d=>[30,7,1,0].includes(days(d,today)));let coach='';if(p.coach!==false){const recent=reports.filter(r=>typeof r[0]==='string'&&days(today,r[0])>=0&&days(today,r[0])<=2).sort((a,b)=>String(b[0]).localeCompare(String(a[0])))[0];if(recent){const k=h(JSON.stringify(recent.slice(0,7)));if(k!==lastCoach)coach=k}}return {send:training||raceAlert||!!coach,coach}}
@@ -29,7 +33,7 @@ export function feedbackCandidates({today,activities=[],plan=[],carnet={}}){
 }
 export function pendingFeedback(candidates,ledger){const seen=new Set(ledger.map(x=>x[1]));return candidates.filter(x=>!seen.has(h(x.id))&&(!x.alias||!seen.has(h(x.alias))))}
 
-export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cronToken,teamRaw}){
+export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cronToken,teamRaw,releaseVersion=async()=>''}){
  const group=configuredTeam(teamRaw,cfg.accounts,cfg.secret),{sharedView,filterResponses,teamReminderEvents}=globalThis.ROAD_TEAM_CORE;
  const vapid=vapidFromSecret(cfg.secret),queues=new Map(),cronReady=typeof cronToken==='string'&&Buffer.byteLength(cronToken)>=32;
  async function locked(sheet,fn){const previous=queues.get(sheet)||Promise.resolve(),job=previous.catch(()=>{}).then(fn);queues.set(sheet,job);try{return await job}finally{if(queues.get(sheet)===job)queues.delete(sheet)}}
@@ -42,8 +46,8 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
  function normalized(row){return Array.from({length:7},(_,i)=>row[i]??'')}
  async function handle(req,res,p,path){if(req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});if(path==='/api/push/config'&&req.method==='GET')return json(res,200,{publicKey:vapid.publicKey,schedulerConfigured:cronReady});if(req.method!=='POST'||req.headers.origin!==cfg.origin||!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,403,{error:'write denied'});const x=await body(req),s=x.subscription;if(!validSubscription(s))return json(res,400,{error:'invalid subscription'});const sheet=cfg.accounts.get(p.email),id=deviceId(s.endpoint);
  return locked(sheet,async()=>{const exists=await tab(sheet,path==='/api/push/subscribe');if(exists===null)return json(res,200,{ok:true,active:false});const v=await rows(sheet),index=v.findIndex((r,i)=>i>0&&r[0]===id),old=index>0?normalized(v[index]):null,stamp=new Date().toISOString();
- if(path==='/api/push/status')return json(res,200,{ok:true,active:old?.[2]===true,schedulerConfigured:cronReady});
- if(path==='/api/push/subscribe'){if(!old&&v.slice(1).filter(r=>r[2]===true).length>=8)return json(res,409,{error:'device limit'});const row=[id,JSON.stringify({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}}),true,old?.[3]||'',old?.[4]||'',stamp,old?.[6]||''];if(old)await set(sheet,index+1,row);else await add(sheet,row);const actual=(await rows(sheet)).find(r=>r[0]===id);if(!actual||actual[2]!==true||actual[1]!==row[1])throw Error('subscribe readback');return json(res,200,{ok:true,active:true,schedulerConfigured:cronReady})}
+ if(path==='/api/push/status'){if(old?.[2]===true&&x.version)await noteInstalled(sheet,id,x.version).catch(()=>{});return json(res,200,{ok:true,active:old?.[2]===true,schedulerConfigured:cronReady})}
+ if(path==='/api/push/subscribe'){if(!old&&v.slice(1).filter(r=>r[2]===true).length>=8)return json(res,409,{error:'device limit'});const row=[id,JSON.stringify({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}}),true,old?.[3]||'',old?.[4]||'',stamp,old?.[6]||''];if(old)await set(sheet,index+1,row);else await add(sheet,row);const actual=(await rows(sheet)).find(r=>r[0]===id);if(!actual||actual[2]!==true||actual[1]!==row[1])throw Error('subscribe readback');if(x.version)await noteInstalled(sheet,id,x.version).catch(()=>{});return json(res,200,{ok:true,active:true,schedulerConfigured:cronReady})}
  if(path==='/api/push/unsubscribe'){if(old){old[1]='';old[2]=false;old[5]=stamp;await set(sheet,index+1,old)}return json(res,200,{ok:true,active:false})}
  if(path==='/api/push/test'){if(!old||old[2]!==true||!decode(old))return json(res,409,{error:'not subscribed'});if(Date.parse(old[4])>Date.now()-60000)return json(res,429,{error:'test cooldown'});old[4]=stamp;old[5]=stamp;await set(sheet,index+1,old);const code=await send(vapid,decode(old),cfg.origin,'test');if(code===404||code===410){old[1]='';old[2]=false;await set(sheet,index+1,old);return json(res,410,{error:'subscription expired'})}return json(res,code>=200&&code<300?200:502,{ok:code>=200&&code<300,accepted:code>=200&&code<300})}
  return json(res,404,{error:'not found'});});}
@@ -143,5 +147,51 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
   }finally{running=false}
  }
 
- return {handle,daily,feedback};
+
+ const releaseTab='Versions notifiées',releaseHeaders=['ID appareil','Dernière version traitée','Modifié UTC'];
+ async function releaseTable(sheet){
+  const m=await google(sheet,'?fields=sheets(properties(sheetId,title))');
+  if(!m.sheets?.some(x=>x.properties?.title===releaseTab)){
+   const used=new Set((m.sheets||[]).map(x=>x.properties?.sheetId));let id=20271114;while(used.has(id))id++;
+   await google(sheet,':batchUpdate',{requests:[{addSheet:{properties:{sheetId:id,title:releaseTab,gridProperties:{rowCount:1000,columnCount:3,frozenRowCount:1},hidden:true}}},{updateCells:{start:{sheetId:id,rowIndex:0,columnIndex:0},rows:[{values:releaseHeaders.map(stringValue=>({userEnteredValue:{stringValue}}))}],fields:'userEnteredValue'}}]});
+  }
+  const v=(await google(sheet,'/values/'+encode("'Versions notifiées'!A1:C")+'?valueRenderOption=UNFORMATTED_VALUE')).values;
+  if(JSON.stringify(v?.[0])!==JSON.stringify(releaseHeaders))throw Error('release schema');return v;
+ }
+ async function markRelease(sheet,table,id,version){
+  const index=table.findIndex((r,i)=>i>0&&r[0]===id);if(index>0&&!releasePending(version,table[index][1]))return false;
+  const row=[id,version,new Date().toISOString()];
+  if(index>0){const range="'Versions notifiées'!A"+(index+1)+":C"+(index+1),r=await google(sheet,'/values:batchUpdate',{valueInputOption:'RAW',data:[{range,values:[row]}]});if(r.totalUpdatedRows!==1)throw Error('release ledger write');table[index]=row}
+  else{const r=await google(sheet,'/values/'+encode("'Versions notifiées'!A:C")+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[row]});if(r.updates?.updatedRows!==1)throw Error('release ledger append');table.push(row)}return true;
+ }
+ async function noteInstalled(sheet,id,version){if(!validRelease(version)||version!==await releaseVersion())return;const table=await releaseTable(sheet);await markRelease(sheet,table,id,version)}
+ async function release(req,res){
+  const supplied=String(req.headers.authorization||''),expected='Bearer '+cronToken;
+  if(!cronReady||req.method!=='POST'||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return json(res,403,{error:'denied'});
+  if(running)return json(res,409,{error:'running'});
+  running=true;let accepted=0,failed=0,skipped=0;const diagnostics={};const fail=key=>{failed++;diagnostics[key]=(diagnostics[key]||0)+1};
+  try{
+   const version=await releaseVersion();if(!validRelease(version))return json(res,503,{error:'release unavailable'});
+   const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',hourCycle:'h23'}).format(new Date()));if(hour<7||hour>22)return json(res,200,{ok:true,version,accepted,failed,skipped,diagnostics});
+   for(const sheet of new Set(cfg.accounts.values())){
+    let stage='subscription_table';
+    try{await locked(sheet,async()=>{
+     if(await tab(sheet)===null)return;
+     stage='subscription_rows';const v=await rows(sheet),active=v.map((r,i)=>({r:normalized(r),i:i+1})).filter(({r,i})=>i>1&&r[2]===true&&decode(r));
+     if(!active.length)return;
+     stage='read_carnet';const b=await google(sheet,'/values/'+encode("'Sauvegardes application'!A1:D")+'?valueRenderOption=UNFORMATTED_VALUE'),last=latestCarnet(b.values),carnet=last.raw?JSON.parse(last.raw):{};
+     if(carnet?.notifications?.prefs?.updates===false){skipped+=active.length;return}
+     stage='release_ledger';const table=await releaseTable(sheet);
+     for(const {r,i}of active){
+      const last=table.find((x,j)=>j>0&&x[0]===r[0])?.[1];if(!shouldRelease({version,last,carnet})){skipped++;continue}
+      stage='save_release';if(!await markRelease(sheet,table,r[0],version)){skipped++;continue}
+      stage='send_release';try{const code=await send(vapid,decode(r),cfg.origin,'release',version);if(code>=200&&code<300)accepted++;else{fail('release_http_'+code);if(code===404||code===410){r[1]='';r[2]=false;await set(sheet,i,r)}}}catch{fail('release_transport')}
+     }
+    })}catch{fail(stage)}
+   }
+   return json(res,200,{ok:failed===0,version,accepted,failed,skipped,diagnostics});
+  }finally{running=false}
+ }
+
+ return {handle,daily,feedback,release};
 }
