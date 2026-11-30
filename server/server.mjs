@@ -28,7 +28,7 @@ try{
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
   console.info('ROAD CONFIG: OK');
 }catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
-const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
 function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
@@ -56,6 +56,38 @@ async function sheets(req,res,u,p){const sheet=cfg.accounts.get(p.email);const t
  const t=await serviceToken(),r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+dest,{method:req.method,headers:{Authorization:'Bearer '+t,...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify(payload)}:{}),signal:AbortSignal.timeout(25000)});
  if(!r.ok){if(r.status===401)access=null;return json(res,r.status,{error:'Google Sheets request failed'});}const x=await r.json();return json(res,200,x);
 }
+const carnetQueues=new Map();
+const accountId=p=>createHmac('sha256',cfg.secret).update('road-account:'+p.email).digest('hex');
+async function carnetGoogle(sheet,tail,payload){
+ const token=await serviceToken(),r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+tail,{method:payload?'POST':'GET',headers:{Authorization:'Bearer '+token,...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify(payload)}:{}),signal:AbortSignal.timeout(25000)});
+ if(!r.ok){if(r.status===401)access=null;throw Error('carnet upstream');}return r.json();
+}
+export function latestCarnet(values){
+ if(JSON.stringify(values?.[0])!==JSON.stringify(['Horodatage UTC','ID sauvegarde','Version format','Contenu JSON']))throw Error('carnet header');
+ for(let i=values.length-1;i>=1;i--){const r=values[i];if(allowedBackup({values:[r]}))return {revision:r[1],raw:r[3],updatedAt:r[0]};}
+ return {revision:null,raw:null,updatedAt:null};
+}
+async function carnet(req,res,p){
+ const id=accountId(p),sheet=cfg.accounts.get(p.email);
+ if(req.headers['x-road-account']!==id)return json(res,409,{error:'account changed'});
+ const range=encodeURIComponent("'Sauvegardes application'!A1:D"),read=async()=>latestCarnet((await carnetGoogle(sheet,'/values/'+range+'?valueRenderOption=UNFORMATTED_VALUE')).values);
+ if(req.method==='GET')return json(res,200,await read());
+ if(req.method!=='POST'||req.headers.origin!==cfg.origin||!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,403,{error:'write denied'});
+ const data=await body(req),stamp=new Date().toISOString(),bid=rnd(),row=[stamp,bid,'road-universe-1',data.raw];
+ if(!allowedBackup({values:[row]})||!(data.base===null||typeof data.base==='string'))return json(res,400,{error:'invalid snapshot'});
+ const previous=carnetQueues.get(sheet)||Promise.resolve();
+ const job=previous.catch(()=>{}).then(async()=>{
+  const current=await read();
+  if(current.raw===data.raw)return json(res,200,current);
+  if(current.revision!==data.base)return json(res,409,current);
+  const x=await carnetGoogle(sheet,'/values/'+encodeURIComponent("'Sauvegardes application'!A:D")+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[row]});
+  if(x.updates?.updatedRows!==1)throw Error('write not confirmed');
+  const actual=await read();if(actual.revision!==bid||actual.raw!==data.raw)throw Error('readback mismatch');
+  return json(res,200,actual);
+ });
+ carnetQueues.set(sheet,job);
+ try{await job;}finally{if(carnetQueues.get(sheet)===job)carnetQueues.delete(sheet);}
+}
 async function handler(req,res){headers(res);const u=new URL(req.url,'http://localhost');const path=u.pathname;
  if(path==='/health')return json(res,200,{ok:true,configured:!!cfg});
  if(path==='/runtime.js'&&req.method==='GET'){res.writeHead(200,{'Content-Type':types.js});return res.end('window.ROAD_MANAGED=true;');}
@@ -77,8 +109,9 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   }
   if(path==='/auth/logout'&&req.method==='POST'&&req.headers.origin===cfg.origin){res.setHeader('Set-Cookie',cookie(sessionCookie,'',0));return json(res,200,{ok:true});}
   const p=session(req);if(!p)return json(res,401,{error:'authentication required'});
-  if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp});
-  if(path.startsWith('/api/sheets/'))return await sheets(req,res,u,p);
+  if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp,account:accountId(p)});
+  if(path==='/api/carnet')return await carnet(req,res,p);
+  if(path.startsWith('/api/sheets/')){if(req.headers['x-road-account']&&req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});return await sheets(req,res,u,p);}
   return json(res,404,{error:'not found'});
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'method not allowed'});
