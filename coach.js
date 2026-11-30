@@ -91,11 +91,13 @@ function renderDaily(){
  const box=$('coachDaily'),home=$('coachDailyHome'),now=dateKey(new Date());
  if(feelingDay!==now){feeling='';feelingDay=now;}journal=readJournal();feeling=journal.days[now]?.f||'';
  box.replaceChildren();home.replaceChildren();
+ const value=$('homeRecoveryValue'),detail=$('homeRecoveryDetail');value.textContent='—';detail.textContent='Données non chargées';value.dataset.level='unknown';
  const summary=el('div','','daily-advice-summary');
  if(!okA&&!okR&&!okP){summary.append(el('p','Connectez Google pour afficher votre avis du jour.','muted'));home.append(summary);box.append(summary.cloneNode(true));return;}
  const d=dailyAdvice(acts,rec,plan,now,feeling,{activities:okA,recovery:okR,planning:okP});
+ value.textContent=d.level==='stable'?'Stable':d.level==='review'?'À alléger':d.level==='caution'?'Vigilance':'À construire';value.dataset.level=d.level;detail.textContent=d.measured+'/3 repères comparables'+(d.feeling?' · ressenti renseigné':'');
  function headline(){const h=el('div','','daily-advice-head '+d.level);h.append(el('small','AVIS DU '+day(now).toUpperCase()),el('h3',d.title),el('p',d.message));return h;}
- home.append(headline());const jump=el('button','Voir mes repères et renseigner mon ressenti ›','textbtn');jump.type='button';jump.onclick=()=>{$('coachDaily').closest('.u-section')?.removeAttribute('hidden');const btn=document.querySelector('[data-go="univers"][data-section="uCoach"]');if(btn)btn.click();else location.hash='univers';};home.append(jump);
+ const brief=el('div','','home-coach-brief');brief.append(el('h3',d.title),el('p',d.message));home.append(brief);const jump=el('button','Noter mon ressenti ›','textbtn');jump.type='button';jump.dataset.go='coach';jump.dataset.section='coachDaily';home.append(jump);
  box.append(headline());
  const todayBox=el('div','','daily-advice-plan');todayBox.append(el('small','SÉANCE DU JOUR'));todayBox.append(el('strong',d.session?(d.session.title||d.session.type)+(d.completed?' · validée':''):'Non renseignée'));if(d.session?.detail)todayBox.append(el('p',d.session.detail));box.append(todayBox);
  const f=el('div','','daily-feeling');f.append(el('h3','Comment te sens-tu aujourd’hui ?'),el('p','Ton ressenti complète les mesures et est enregistré dans ton carnet privé. Il ne modifie pas automatiquement le planning.','muted'));const buttons=el('div','','daily-feeling-buttons');for(const [v,label]of [['good','En forme'],['normal','Normal'],['tired','Fatigué'],['very-tired','Très fatigué']]){const b=el('button',label);b.type='button';b.setAttribute('aria-pressed',String(feeling===v));b.disabled=!store?.ready;b.onclick=()=>updateDay(now,{f:feeling===v?'':v});buttons.append(b)}f.append(buttons);box.append(f);journalUI(box,now,d);
