@@ -1,0 +1,32 @@
+name: Rappels sportifs quotidiens
+on:
+  schedule:
+    - cron: '15 7 * * *'
+      timezone: Europe/Paris
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: road-push-daily
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      ROAD_PUSH_CRON_TOKEN: ${{ secrets.ROAD_PUSH_CRON_TOKEN }}
+    steps:
+      - name: Déclencher les rappels privés
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ROAD_PUSH_CRON_TOKEN" ]]; then
+            echo "Secret du déclencheur non configuré."
+            exit 1
+          fi
+          base=https://road-to-nice-cannes-2027.onrender.com
+          curl --silent --show-error --fail --connect-timeout 20 --max-time 150 --retry 2 --retry-delay 10 "$base/health" >/dev/null
+          result=$(mktemp)
+          trap 'rm -f "$result"' EXIT
+          curl --silent --show-error --fail --connect-timeout 20 --max-time 180 -X POST -H "Authorization: Bearer $ROAD_PUSH_CRON_TOKEN" "$base/api/push/daily" -o "$result"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); sys.exit(0 if r.get("ok") is True else "Dispatch non confirmé")' "$result"
+          echo "Déclenchement confirmé."
