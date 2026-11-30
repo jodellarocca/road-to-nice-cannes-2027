@@ -1,0 +1,20 @@
+# Serveur privé — préparation du déploiement
+
+Cette version conserve GitHub Pages comme mode historique. Le serveur Node héberge les mêmes fichiers et active le mode privé par runtime.js. Aucun secret ni fichier sportif n'est dans le dépôt. Le déploiement n'est pas encore effectué.
+
+## Déploiement Render
+
+- Nouveau Web Service relié au dépôt, branche main.
+- Runtime Node (22 ou supérieur). Build: npm test. Start: npm start. Health check: /health.
+- Ne pas exposer les secrets dans le code, GitHub, une capture ou un chat.
+- Variables à fournir uniquement dans les paramètres secrets du service :
+  - GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET : client OAuth web Google. Redirection autorisée : URL HTTPS réelle du service + /auth/callback. Le scope demandé est openid email.
+  - SESSION_SECRET : valeur aléatoire d'au moins 32 octets (générée localement ou par l'hébergeur).
+  - GOOGLE_SERVICE_ACCOUNT_JSON : identifiants JSON d'un compte de service dédié, sans rôle IAM supplémentaire. Partager uniquement chaque feuille sportive privée avec l'adresse du compte de service (éditeur).
+  - ROAD_ACCOUNTS_JSON : objet JSON email Gmail vérifié -> ID de son propre Google Sheets. Ne jamais associer deux personnes à la même feuille. Aucune inscription publique.
+  - APP_ORIGIN : origine HTTPS du service, sans chemin. À défaut RENDER_EXTERNAL_URL.
+- Vérifier l'API Sheets active dans Google Cloud. Révoquer les clés inutilisées et protéger les accès administrateurs.
+- Le serveur signe les cookies de session 30 jours ; la session peut expirer ou être supprimée. Les accès sont vérifiés par la liste autorisée. La déconnexion retire le cookie local, la rotation de SESSION_SECRET invalide toutes les sessions. Aucun jeton Google utilisateur n'est stocké.
+- Le proxy n'accepte que les plages explicitement prévues et les écritures RAW de validation/notes ou sauvegardes. Les secrets ne sont jamais envoyés au navigateur.
+- Test avant migration : connexion autorisée, refus d'un compte non autorisé, lecture, écriture d'une journée, sauvegarde/restauration, vérification des données et des contrôles d'accès. Exporter ou sauvegarder les carnets locaux avant de changer d'origine. Ne supprimer l'ancienne icône qu'après validation.
+- Strava n'est pas activé dans cette version. Il nécessitera sa propre autorisation OAuth et un stockage persistant sécurisé des jetons, avec respect des permissions et des conditions d'utilisation.

@@ -1,0 +1,81 @@
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {createHmac,createHash,randomBytes,timingSafeEqual,sign as rsaSign} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {resolve,dirname} from 'node:path';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const E=process.env,PORT=Number(E.PORT||3000),scope='https://www.googleapis.com/auth/spreadsheets';
+const base64=x=>Buffer.from(x).toString('base64url'),rnd=()=>randomBytes(32).toString('base64url');
+const sessionCookie='__Host-road_session',stateCookie='__Host-road_oauth';
+let cfg=null,access=null;
+try{
+  const origin=new URL(E.APP_ORIGIN||E.RENDER_EXTERNAL_URL||'').origin;
+  if(!origin.startsWith('https://')||!E.GOOGLE_CLIENT_ID||!E.GOOGLE_CLIENT_SECRET||!E.SESSION_SECRET||Buffer.byteLength(E.SESSION_SECRET)<32)throw Error();
+  const accounts=JSON.parse(E.ROAD_ACCOUNTS_JSON||'{}'),svc=JSON.parse(E.GOOGLE_SERVICE_ACCOUNT_JSON||'{}');
+  if(!svc.client_email||!svc.private_key||svc.type!=='service_account'||!Object.keys(accounts).length)throw Error();
+  const map=new Map();
+  for(const [email,sheet]of Object.entries(accounts)){
+    if(!/^[a-z0-9._+-]+@gmail\.com$/i.test(email)||typeof sheet!=='string'||!/^[-_A-Za-z0-9]{20,}$/.test(sheet))throw Error();
+    map.set(email.toLowerCase(),sheet);
+  }
+  if(new Set(map.values()).size!==map.size)throw Error();
+  cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
+}catch{console.info('Private backend is not configured; static application remains available.');}
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
+function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
+function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
+function redirect(res,url){headers(res);res.writeHead(303,{Location:url});res.end();}
+function cookie(name,value,age){return name+'='+value+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax';}
+function cookies(req){return Object.fromEntries(String(req.headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.includes('=')).map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));}
+function seal(obj){const body=base64(JSON.stringify(obj));return body+'.'+createHmac('sha256',cfg.secret).update(body).digest('base64url');}
+function open(raw,purpose){try{if(typeof raw!=='string'||raw.length>4096)return null;const [body,signature,extra]=raw.split('.');if(extra||!signature)return null;const expected=createHmac('sha256',cfg.secret).update(body).digest(),actual=Buffer.from(signature,'base64url');if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return null;const p=JSON.parse(Buffer.from(body,'base64url').toString('utf8'));return p.kind===purpose&&Number.isFinite(p.exp)&&p.exp>Date.now()?p:null;}catch{return null;}}
+function session(req){const p=open(cookies(req)[sessionCookie],'session');return p&&cfg.accounts.has(p.email)?p:null;}
+async function body(req){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>65536)throw Error('body');chunks.push(chunk);}return JSON.parse(Buffer.concat(chunks).toString('utf8'));}
+async function form(url,params){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params),signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('upstream authorization');return await r.json();}
+async function serviceToken(){if(access&&access.exp>Date.now()+60000)return access.token;const now=Math.floor(Date.now()/1000),j=base64(JSON.stringify({alg:'RS256',typ:'JWT'}))+'.'+base64(JSON.stringify({iss:cfg.svc.client_email,scope,aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600}));const assertion=j+'.'+rsaSign('RSA-SHA256',Buffer.from(j),cfg.svc.private_key).toString('base64url');const x=await form('https://oauth2.googleapis.com/token',{grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion});if(typeof x.access_token!=='string'||!Number.isFinite(Number(x.expires_in)))throw Error('token');access={token:x.access_token,exp:Date.now()+Number(x.expires_in)*1000};return access.token;}
+const reads=new Set(['Planning!A1:G','Planning!A1:E',"'Historique Garmin'!A1:K","'Récupération Garmin'!A1:P","'Détails Garmin'!A1:U","'Bilans coach'!A1:G","'Sauvegardes application'!A1:D"]);
+export function allowedRead(range){return reads.has(range)||/^'?Sauvegardes application'?!A[2-9]\d*:D[2-9]\d*$/.test(range)&&range.match(/A(\d+):D(\d+)$/)?.[1]===range.match(/A(\d+):D(\d+)$/)?.[2]||/^'?Sauvegardes application'?!A1[0-9]*:D1[0-9]*$/.test(range)&&range.match(/A(\d+):D(\d+)$/)?.[1]===range.match(/A(\d+):D(\d+)$/)?.[2];}
+export function allowedWrite(data){if(data?.valueInputOption!=='RAW'||!Array.isArray(data.data)||data.data.length!==2)return false;const [x,y]=data.data;const a=x?.range?.match(/^Planning!([EF])([2-9]\d*|1\d+)$/),b=y?.range?.match(/^Planning!G([2-9]\d*|1\d+)$/);if(!a||!b||a[2]!==b[1]||Number(a[2])>100000)return false;const cell=z=>Array.isArray(z?.values)&&z.values.length===1&&Array.isArray(z.values[0])&&z.values[0].length===1;return cell(x)&&cell(y)&&(a[1]==='E'?typeof x.values[0][0]==='boolean':typeof x.values[0][0]==='string'&&x.values[0][0].length<=4000)&&typeof y.values[0][0]==='string'&&y.values[0][0].length<=40;}
+export function allowedBackup(data){const v=data?.values?.[0];if(!Array.isArray(data?.values)||data.values.length!==1||!Array.isArray(v)||v.length!==4||typeof v[0]!=='string'||!Number.isFinite(Date.parse(v[0]))||typeof v[1]!=='string'||v[1].length>100||v[2]!=='road-universe-1'||typeof v[3]!=='string'||v[3].length>45000)return false;try{return JSON.parse(v[3]).format==='road-universe-1';}catch{return false;}}
+async function sheets(req,res,u,p){const sheet=cfg.accounts.get(p.email);const tail=u.pathname.slice('/api/sheets/'.length);let dest,payload;
+ if(req.method==='GET'&&tail.startsWith('values/')){let range;try{range=decodeURIComponent(tail.slice(7));}catch{return json(res,400,{error:'range'});}if(!allowedRead(range))return json(res,403,{error:'range denied'});const render=u.searchParams.get('valueRenderOption');if(!['FORMATTED_VALUE','UNFORMATTED_VALUE'].includes(render))return json(res,400,{error:'render'});dest='/values/'+encodeURIComponent(range)+'?valueRenderOption='+render;}
+ else if(req.method==='POST'&&req.headers.origin===cfg.origin&&String(req.headers['content-type']||'').startsWith('application/json')){
+   payload=await body(req);
+   if(tail==='values:batchUpdate'&&allowedWrite(payload)){dest='/values:batchUpdate';payload={valueInputOption:'RAW',data:payload.data.map(x=>({range:x.range,values:x.values}))};}
+   else if(tail.startsWith('values/')&&tail.endsWith(':append')&&decodeURIComponent(tail.slice(7,-7))==="'Sauvegardes application'!A:D"&&allowedBackup(payload)){dest='/values/'+encodeURIComponent("'Sauvegardes application'!A:D")+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS';payload={values:payload.values};}
+   else return json(res,403,{error:'write denied'});
+ }else return json(res,403,{error:'method denied'});
+ const t=await serviceToken(),r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+dest,{method:req.method,headers:{Authorization:'Bearer '+t,...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify(payload)}:{}),signal:AbortSignal.timeout(25000)});
+ if(!r.ok){if(r.status===401)access=null;return json(res,r.status,{error:'Google Sheets request failed'});}const x=await r.json();return json(res,200,x);
+}
+async function handler(req,res){headers(res);const u=new URL(req.url,'http://localhost');const path=u.pathname;
+ if(path==='/health')return json(res,200,{ok:true,configured:!!cfg});
+ if(path==='/runtime.js'&&req.method==='GET'){res.writeHead(200,{'Content-Type':types.js});return res.end('window.ROAD_MANAGED=true;');}
+ if(path.startsWith('/api/')||path.startsWith('/auth/')){
+  if(!cfg)return json(res,503,{error:'configuration required'});
+  if(path==='/auth/login'&&req.method==='GET'){
+   const state=rnd(),verifier=rnd(),challenge=createHash('sha256').update(verifier).digest('base64url');
+   res.setHeader('Set-Cookie',cookie(stateCookie,seal({kind:'oauth',state,verifier,exp:Date.now()+600000}),600));
+   const q=new URLSearchParams({client_id:cfg.client,redirect_uri:cfg.origin+'/auth/callback',response_type:'code',scope:'openid email',state,code_challenge:challenge,code_challenge_method:'S256',prompt:'select_account'});
+   return redirect(res,'https://accounts.google.com/o/oauth2/v2/auth?'+q);
+  }
+  if(path==='/auth/callback'&&req.method==='GET'){
+   const p=open(cookies(req)[stateCookie],'oauth');res.setHeader('Set-Cookie',cookie(stateCookie,'',0));
+   if(!p||p.state!==u.searchParams.get('state')||!u.searchParams.get('code'))return json(res,400,{error:'Connexion expirée ou annulée. Revenez à l’application.'});
+   const t=await form('https://oauth2.googleapis.com/token',{code:u.searchParams.get('code'),client_id:cfg.client,client_secret:cfg.clientSecret,redirect_uri:cfg.origin+'/auth/callback',code_verifier:p.verifier,grant_type:'authorization_code'});
+   const info=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+t.access_token},signal:AbortSignal.timeout(15000)});if(!info.ok)return json(res,403,{error:'Identity verification failed'});const who=await info.json(),email=String(who.email||'').toLowerCase();
+   if(who.email_verified!==true||!who.sub||!cfg.accounts.has(email))return json(res,403,{error:'Compte non autorisé.'});
+   const age=30*24*3600;res.setHeader('Set-Cookie',[cookie(stateCookie,'',0),cookie(sessionCookie,seal({kind:'session',email,sub:String(who.sub),exp:Date.now()+age*1000}),age)]);return redirect(res,'/#accueil');
+  }
+  if(path==='/auth/logout'&&req.method==='POST'&&req.headers.origin===cfg.origin){res.setHeader('Set-Cookie',cookie(sessionCookie,'',0));return json(res,200,{ok:true});}
+  const p=session(req);if(!p)return json(res,401,{error:'authentication required'});
+  if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp});
+  if(path.startsWith('/api/sheets/'))return await sheets(req,res,u,p);
+  return json(res,404,{error:'not found'});
+ }
+ if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'method not allowed'});
+ const file=path==='/'?'index.html':path.slice(1);if(!staticFiles.has(file))return json(res,404,{error:'not found'});const bytes=await readFile(resolve(root,file));res.writeHead(200,{'Content-Type':types[file.split('.').at(-1)]||'application/octet-stream'});return res.end(req.method==='HEAD'?undefined:bytes);
+}
+export function start(){return http.createServer((req,res)=>handler(req,res).catch(()=>{if(!res.headersSent)json(res,502,{error:'Service temporairement indisponible'});else res.end();})).listen(PORT,'0.0.0.0',()=>console.info('Road server ready'));} 
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))start();

@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {allowedRead,allowedWrite,allowedBackup} from './server.mjs';
+test('allowlisted read ranges',()=>{assert.equal(allowedRead('Planning!A1:G'),true);assert.equal(allowedRead("'Sauvegardes application'!A23:D23"),true);assert.equal(allowedRead("'Sauvegardes application'!A23:D24"),false);assert.equal(allowedRead('Other!A1:Z'),false);});
+test('write only completion or notes and timestamp in same row',()=>{const p={valueInputOption:'RAW',data:[{range:'Planning!E2',values:[[true]]},{range:'Planning!G2',values:[['2026-11-30 20:00:00']]}]};assert.equal(allowedWrite(p),true);assert.equal(allowedWrite({...p,data:[{...p.data[0],range:'Planning!A2'},p.data[1]]}),false);assert.equal(allowedWrite({...p,data:[p.data[0],{...p.data[1],range:'Planning!G3'}]}),false);assert.equal(allowedWrite({...p,valueInputOption:'USER_ENTERED'}),false);});
+test('backup format and size',()=>{const p={values:[['2026-11-30T12:00:00Z','id','road-universe-1','{"format":"road-universe-1"}']]};assert.equal(allowedBackup(p),true);assert.equal(allowedBackup({values:[['date','id','road-universe-1','{}']]}),false);assert.equal(allowedBackup({values:[[...p.values[0].slice(0,3),'x'.repeat(45001)]]}),false);});
