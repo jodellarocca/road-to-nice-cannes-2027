@@ -78,7 +78,7 @@ async function carnet(req,res,p){
  const range=encodeURIComponent("'Sauvegardes application'!A1:D"),read=async()=>latestCarnet((await carnetGoogle(sheet,'/values/'+range+'?valueRenderOption=UNFORMATTED_VALUE')).values);
  if(req.method==='GET')return json(res,200,await read());
  if(req.method!=='POST'||req.headers.origin!==cfg.origin||!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,403,{error:'write denied'});
- const data=await body(req),stamp=new Date().toISOString(),bid=rnd(),row=[stamp,bid,'road-universe-1',data.raw];
+ const data=await body(req,300000),stamp=new Date().toISOString(),bid=rnd(),row=[stamp,bid,'road-universe-1',data.raw];
  if(!allowedBackup({values:[row]})||!(data.base===null||typeof data.base==='string'))return json(res,400,{error:'invalid snapshot'});
  const previous=carnetQueues.get(sheet)||Promise.resolve();
  const job=previous.catch(()=>{}).then(async()=>{
@@ -165,11 +165,12 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   if(path==='/api/plan')return await roadPlan(req,res,p);
   if(path==='/api/plan-import')return await roadPlan(req,res,p,true);
   if(path==='/api/coach-adjust')return await roadPlan(req,res,p,false,true);
+  if(path==='/api/plan-day')return await roadPlan(req,res,p,false,false,true);
   if(path==='/api/coach-link'&&req.method==='GET'){if(req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});const sheet=cfg.accounts.get(p.email);if(!sheet)return json(res,403,{error:'account denied'});return json(res,200,{url:'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(sheet)+'/edit'});}
   if(path==='/api/ideas')return await roadIdeas(req,res,p);
   if(path==='/api/sport-import')return await sportImport(req,res,p);
   if(path==='/api/manual-recovery')return await roadManualRecovery(req,res,p);
-  if(path.startsWith('/api/sheets/')){if(req.headers['x-road-account']&&req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});return await sheets(req,res,u,p);}
+  if(path.startsWith('/api/sheets/')){if(req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});return await sheets(req,res,u,p);}
   return json(res,404,{error:'not found'});
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'method not allowed'});
