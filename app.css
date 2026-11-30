@@ -44,3 +44,5 @@ html[data-theme=dark]{--bg:#0c1424;--card:#142036;--ink:#edf3ff;--muted:#a9b8d1;
 
 /* Private team space */
 .team-hero{background:var(--soft);border:1px solid var(--line)}.team-hero h2{font-size:25px}.team-item{display:grid;gap:4px;padding:13px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.team-item:last-child{border-bottom:0}.team-item p{margin:0;font-size:13px}.team-item strong{font-size:15px}.team-item .textbtn{text-align:left;justify-self:start;min-height:36px}.team-form{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:12px}.team-form summary{font-weight:700;color:var(--accent);cursor:pointer;min-height:35px}.team-form form{margin-top:8px}#teamShare{display:block;width:100%;margin:12px 0}#teamNameSave{min-height:44px}#equipe button:disabled{opacity:.55;cursor:not-allowed}
+
+#planEdit form,#ideaForm{display:grid;gap:8px}#ideaList .team-item p{white-space:pre-wrap}#ideaList select{max-width:100%;min-height:44px}#ideasPanel button:disabled{opacity:.55;cursor:not-allowed}
