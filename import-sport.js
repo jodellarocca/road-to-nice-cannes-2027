@@ -36,7 +36,7 @@ function parseGpx(raw){const root=xml(raw);if(root.localName!=='gpx')throw Error
  if(count<2||last<=first)throw Error('GPX sans durée exploitable. Un itinéraire seul n’est pas une activité.');
  return {date:dateOf(first),sport:'',km,seconds:(last-first)/1000,hr:null,elevation:null,detail:'Distance GPS estimée entre points ; durée écoulée, pauses incluses. Sport à confirmer.'};
 }
-if(typeof document==='undefined'){globalThis.ROAD_IMPORT={parseFit,crc,haversine};return;}
+globalThis.ROAD_IMPORT={parseFit,parseTcx,parseGpx,crc,haversine};if(typeof document==='undefined')return;
 const $=i=>document.getElementById(i),priv=window.roadPrivate,form=$('sportImportForm'),file=$('sportImportFile'),status=t=>$('sportImportStatus').textContent=t,fmt=(n,d=1)=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:d});let pending=null,seq=0,busy=false;
 function reset(){seq++;pending=null;file.value='';form.reset();form.hidden=true;$('sportImportPreview').replaceChildren()}
 function ready(){const yes=!!priv?.ready;file.disabled=!yes||busy;form.inert=!yes||busy;if(!yes){reset();status('Importation disponible dans l’application privée après connexion Google.')}else if(!pending&&!busy)status('Choisissez un fichier sportif.')}
