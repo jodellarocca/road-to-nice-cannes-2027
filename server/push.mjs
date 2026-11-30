@@ -29,6 +29,45 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
  if(path==='/api/push/test'){if(!old||old[2]!==true||!decode(old))return json(res,409,{error:'not subscribed'});if(Date.parse(old[4])>Date.now()-60000)return json(res,429,{error:'test cooldown'});old[4]=stamp;old[5]=stamp;await set(sheet,index+1,old);const code=await send(vapid,decode(old),cfg.origin);if(code===404||code===410){old[1]='';old[2]=false;await set(sheet,index+1,old);return json(res,410,{error:'subscription expired'})}return json(res,code>=200&&code<300?200:502,{ok:code>=200&&code<300,accepted:code>=200&&code<300})}
  return json(res,404,{error:'not found'});});}
  let running=false;
- async function daily(req,res){const supplied=String(req.headers.authorization||''),expected='Bearer '+cronToken;if(!cronReady||req.method!=='POST'||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return json(res,403,{error:'denied'});if(running)return json(res,409,{error:'running'});running=true;let accepted=0,failed=0;try{const today=localDate();for(const sheet of cfg.accounts.values()){try{await locked(sheet,async()=>{if(await tab(sheet)===null)return;const v=await rows(sheet),active=v.map((r,i)=>({r:normalized(r),i:i+1})).filter(({r,i})=>i>1&&r[2]===true&&r[3]!==today&&decode(r));if(!active.length)return;const get=range=>google(sheet,'/values/'+encode(range)+'?valueRenderOption=UNFORMATTED_VALUE');const [p,b,c]=await Promise.all([get('Planning!A1:G'),get("'Sauvegardes application'!A1:D"),get("'Bilans coach'!A1:G")]);const last=latestCarnet(b.values),carnet=last.raw?JSON.parse(last.raw):{};for(const {r,i}of active){const result=shouldNotify({today,plan:(p.values||[]).slice(1),carnet,reports:(c.values||[]).slice(1),lastCoach:r[6]});if(!result.send)continue;const sub=decode(r);r[3]=today;r[5]=new Date().toISOString();if(result.coach)r[6]=result.coach;await set(sheet,i,r);try{const code=await send(vapid,sub,cfg.origin);if(code>=200&&code<300)accepted++;else{failed++;if(code===404||code===410){r[1]='';r[2]=false;await set(sheet,i,r)}}}catch{failed++}}})}catch{failed++}}return json(res,200,{ok:failed===0,accepted,failed});}finally{running=false}}
+ async function daily(req,res){
+  const supplied=String(req.headers.authorization||''),expected='Bearer '+cronToken;
+  if(!cronReady||req.method!=='POST'||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return json(res,403,{error:'denied'});
+  if(running)return json(res,409,{error:'running'});
+  running=true;let accepted=0,failed=0;const diagnostics={};
+  const fail=stage=>{failed++;diagnostics[stage]=(diagnostics[stage]||0)+1};
+  try{
+   const today=localDate();
+   for(const sheet of cfg.accounts.values()){
+    let stage='subscription_table';
+    try{await locked(sheet,async()=>{
+     if(await tab(sheet)===null)return;
+     stage='subscription_rows';
+     const v=await rows(sheet),active=v.map((r,i)=>({r:normalized(r),i:i+1})).filter(({r,i})=>i>1&&r[2]===true&&r[3]!==today&&decode(r));
+     if(!active.length)return;
+     const get=async(range,label)=>{try{return await google(sheet,'/values/'+encode(range)+'?valueRenderOption=UNFORMATTED_VALUE')}catch{throw Error(label)}};
+     stage='read_reminder_sources';
+     const [p,b,c]=await Promise.all([get('Planning!A1:G','read_planning'),get("'Sauvegardes application'!A1:D",'read_carnet'),get("'Bilans coach'!A1:G",'read_coach')]);
+     stage='decode_carnet';
+     const last=latestCarnet(b.values),carnet=last.raw?JSON.parse(last.raw):{};
+     for(const {r,i}of active){
+      stage='evaluate_reminder';
+      const result=shouldNotify({today,plan:(p.values||[]).slice(1),carnet,reports:(c.values||[]).slice(1),lastCoach:r[6]});
+      if(!result.send)continue;
+      const sub=decode(r);
+      r[3]=today;r[5]=new Date().toISOString();if(result.coach)r[6]=result.coach;
+      stage='save_reminder';
+      await set(sheet,i,r);
+      try{
+       const code=await send(vapid,sub,cfg.origin);
+       if(code>=200&&code<300)accepted++;
+       else{fail('push_http_'+code);if(code===404||code===410){r[1]='';r[2]=false;await set(sheet,i,r)}}
+      }catch{fail('push_transport')}
+     }
+    })}catch(e){const known=['read_planning','read_carnet','read_coach'];fail(known.includes(e.message)?e.message:stage)}
+   }
+   return json(res,200,{ok:failed===0,accepted,failed,diagnostics});
+  }finally{running=false}
+ }
+
  return {handle,daily};
 }
