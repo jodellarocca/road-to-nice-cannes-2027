@@ -1,6 +1,6 @@
 # Serveur privé — préparation du déploiement
 
-Cette version conserve GitHub Pages comme mode historique. Le serveur Node héberge les mêmes fichiers et active le mode privé par runtime.js. Aucun secret ni fichier sportif n'est dans le dépôt. Le déploiement n'est pas encore effectué.
+Cette version conserve GitHub Pages comme mode historique. Le serveur Node héberge les mêmes fichiers et active le mode privé par runtime.js. Aucun secret ni fichier sportif n'est dans le dépôt. Le déploiement de la nouvelle version doit être confirmé par le contrôle de production.
 
 ## Déploiement Render
 
@@ -26,3 +26,6 @@ Le navigateur lit les fichiers localement, sans transfert du document au serveur
 La version ajoute la sélection de plusieurs FIT/TCX/GPX et la lecture locale de l’archive Strava activities.csv en anglais, avec double colonne Distance cohérente (km/m), Moving Time en secondes, choix des dates locales et du sport avant confirmation. Les lignes incompatibles sont signalées. Maximum 20 activités par envoi, 100 dans une période CSV. Les résumés passent par l’API privée existante et le contrôle de doublons ; aucun tracé GPS ni fichier brut envoyé. Les imports restent manuels. La synchronisation Garmin actuelle n’est pas modifiée.
 
 Strava OAuth futur : application enregistrée, accès de chaque athlète, jetons chiffrés côté serveur, scopes minimaux, gestion des webhooks et révocations, respect de l’accord API (y compris les restrictions relatives aux données d’autres athlètes et à l’IA). Aucun jeton ni secret dans le dépôt. Références : https://developers.strava.com/docs/authentication/ et https://developers.strava.com/docs/getting-started/. Apple Santé nécessite une intégration adaptée (pas d’accès HealthKit depuis cette PWA). COROS/Polar/Suunto : ne pas annoncer une connexion directe sans autorisation officielle.
+
+## Publication 7.0
+Les tests CI doivent réussir avant la mise à jour de main. Le workflow road-deployment vérifie ensuite sur le serveur Render public la version attendue, l’état de configuration, le lecteur PDF et le refus d’accès anonyme aux API privées. Il ne consulte ni ne modifie les carnets. Un résultat négatif impose de vérifier la configuration Render (branche main, auto-deploy, build et start) et ses logs. Les tests de production authentifiés avec les membres restent à réaliser dans leurs propres comptes. Revenir au commit stable via un nouveau commit de restauration (ne pas forcer main). Ne pas supprimer ni réinitialiser les Google Sheets ou les automatisations.

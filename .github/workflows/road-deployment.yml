@@ -1,0 +1,41 @@
+name: Vérification du déploiement ROAD
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: road-production-check
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la version publique et l'absence d'accès anonyme
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(grep -oE 'Interface [0-9]+(\.[0-9]+)+</footer>' index.html | sed -E 's/Interface (.*)<\/footer>/\1/')
+          test -n "$expected"
+          base=https://road-to-nice-cannes-2027.onrender.com
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          for i in $(seq 1 12); do
+            if curl --silent --show-error --fail --connect-timeout 10 --max-time 40 "$base/health" -o "$tmp" && python3 -c 'import json,sys; x=json.load(open(sys.argv[1])); sys.exit(0 if x.get("ok") is True and x.get("configured") is True and x.get("version")==sys.argv[2] else 1)' "$tmp" "$expected"; then
+              echo "Version $expected réellement servie et configuration active."
+              break
+            fi
+            if [[ "$i" == 12 ]]; then echo "Version attendue non confirmée. Vérifier Render."; exit 1; fi
+            sleep 15
+          done
+          for path in /vendor/pdf.mjs /vendor/pdf.worker.mjs; do
+            curl --silent --show-error --fail --head --connect-timeout 10 --max-time 40 "$base$path" >/dev/null
+          done
+          for path in /api/session /api/carnet /api/team /api/sheets/values/Planning%21A1%3AG; do
+            code=$(curl --silent --show-error --connect-timeout 10 --max-time 40 -o /dev/null -w '%{http_code}' "$base$path")
+            test "$code" = 401
+          done
+          echo "Lecteur PDF disponible ; accès anonyme aux quatre routes privées refusé."
