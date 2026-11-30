@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const key='road-notifications-v1',version='4.2',categories=['training','races','coach','updates'];
+const key='road-notifications-v1',version='4.3',categories=['training','races','coach','updates'];
 const defaults=()=>({read:[],prefs:{training:true,races:true,coach:true,updates:true}});
 const dayKey=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
 const shift=(day,n)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
@@ -16,7 +16,7 @@ function build({today,plan=[],goals=[],reports=[],race='',state=defaults()}){
  if(validDay(race)&&race>=today&&!active.some(g=>g.date===race&&/marathon|nice.*cannes/i.test(g.name||'')))races.push({id:'marathon',name:'Marathon Nice–Cannes',date:race,provisional:true});
  for(const r of races){const n=distance(r.date,today);if(n<0||n>30)continue;const tier=n===0?0:n<=1?1:n<=7?7:30;const text=n===0?'C’est aujourd’hui !':n===1?'C’est demain !':'Dans '+n+' jours.';add('races','race:'+hash(r.id+'|'+r.date)+':'+tier,r.name,text+(r.provisional?' Date cible prévisionnelle.':''),r.date,r.provisional?'reglages':'univers',r.provisional?'':'uGoals',tier===0?5:tier===1?8:tier===7?30:40)}
  for(const r of reports){if(!Array.isArray(r)||!validDay(r[0])||r[0]<shift(today,-30)||r[0]>today)continue;const t=String(r[1]||'Bilan du coach');add('coach','coach:'+r[0]+':'+hash(JSON.stringify(r.slice(0,7))),t,'Un bilan est disponible dans ton espace Coach.',r[0],'univers','uCoach',25)}
- add('updates','update:'+version,'Version '+version+' — Coach adaptatif','Retrouve ton avis quotidien, tes références personnelles et ton ressenti.','','univers','uCoach',50);
+ add('updates','update:'+version,'Version '+version+' — Journal du coach','Enregistre ton ressenti, le RPE et tes décisions d’adaptation.','','univers','uCoach',50);
  return Array.from(new Map(out.map(x=>[x.id,x])).values()).sort((a,b)=>Number(a.read)-Number(b.read)||a.order-b.order||b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
 }
 if(typeof document==='undefined'){globalThis.ROAD_NOTIFICATIONS={build,clean,shift};return}
