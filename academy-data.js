@@ -624,5 +624,513 @@ window.ROAD_ACADEMY = [
         "https://worldathletics.org/personal-best/performance/davide-re-rest-and-recovery-tips"
       ]
     ]
+  },
+  {
+    "id": "easy-purpose",
+    "cat": "Entraînement",
+    "title": "Pourquoi courir lentement ?",
+    "desc": "Construire l’endurance sans transformer chaque sortie en compétition.",
+    "points": [
+      "Une séance facile permet d’accumuler du travail aérobie avec un coût de récupération limité.",
+      "Le rythme se juge aussi au souffle et au ressenti : le chrono n’est pas le seul repère.",
+      "L’allure peut varier avec les conditions, même lorsque l’effort ressenti reste identique."
+    ],
+    "practice": "À la prochaine endurance, note le ressenti et la facilité de conversation plutôt que de rechercher un record.",
+    "qs": [
+      {
+        "q": "Que doit privilégier une sortie facile ?",
+        "options": [
+          "Un record",
+          "Un effort contrôlé",
+          "Un sprint final obligatoire"
+        ],
+        "correct": 1,
+        "why": "L'objectif est l’endurance."
+      },
+      {
+        "q": "Par forte chaleur, à effort égal, que peut-on faire ?",
+        "options": [
+          "Ralentir",
+          "Accélérer systématiquement",
+          "Ignorer la respiration"
+        ],
+        "correct": 0,
+        "why": "Les conditions influencent l’intensité."
+      }
+    ],
+    "sources": [
+      [
+        "CDC — Mesurer l’intensité",
+        "https://www.cdc.gov/physical-activity-basics/measuring/index.html"
+      ],
+      [
+        "World Athletics — Plans de course sur route",
+        "https://worldathletics.org/competitions/world-athletics-road-running-championships/world-athletics-road-running-championships-7204187/races/free-training-programs"
+      ]
+    ]
+  },
+  {
+    "id": "intervals-method",
+    "cat": "Entraînement",
+    "title": "Fractionné : comprendre les répétitions",
+    "desc": "Apprendre à lire une séance et respecter ses récupérations.",
+    "points": [
+      "Un fractionné indique une durée ou distance de travail, un nombre de répétitions et une récupération.",
+      "La vitesse doit permettre de respecter l’objectif de l’ensemble de la séance.",
+      "La récupération peut être active ou passive selon le travail recherché."
+    ],
+    "practice": "Lis les consignes du prochain fractionné : distingue échauffement, répétitions, récupération et retour au calme.",
+    "qs": [
+      {
+        "q": "6 × 2 min signifie…",
+        "options": [
+          "Deux répétitions de six minutes",
+          "Six minutes sans pause",
+          "Six répétitions de deux minutes"
+        ],
+        "correct": 2,
+        "why": "Chaque répétition dure deux minutes."
+      },
+      {
+        "q": "Pourquoi respecter les récupérations ?",
+        "options": [
+          "Pour réaliser les répétitions avec la qualité prévue",
+          "Pour rendre la séance inutile",
+          "Pour battre un record de repos"
+        ],
+        "correct": 0,
+        "why": "Elles font partie de la prescription."
+      }
+    ],
+    "sources": [
+      [
+        "World Athletics — Travail de vitesse en endurance",
+        "https://worldathletics.org/personal-best/performance/speed-training-endurance-runners-benefits-limits"
+      ]
+    ]
+  },
+  {
+    "id": "long-run",
+    "cat": "Course à pied",
+    "title": "Sortie longue et endurance marathon",
+    "desc": "Construire progressivement la capacité à durer.",
+    "points": [
+      "Une sortie longue est un entraînement de durée et de résistance à la fatigue, pas nécessairement une course rapide.",
+      "Sa durée et son intensité dépendent du programme, des séances précédentes et du niveau.",
+      "Elle offre une occasion de tester des produits et une tenue déjà adaptés."
+    ],
+    "practice": "Repère les prochaines sorties longues du planning et prépare ce que tu veux observer : régularité, confort et ravitaillement.",
+    "qs": [
+      {
+        "q": "Une sortie longue doit-elle toujours être à allure marathon ?",
+        "options": [
+          "Non",
+          "Oui",
+          "Uniquement le dimanche"
+        ],
+        "correct": 0,
+        "why": "Son allure dépend de l'objectif prévu."
+      },
+      {
+        "q": "Pourquoi noter les sensations ?",
+        "options": [
+          "Pour ignorer les données",
+          "Pour choisir la couleur des chaussures",
+          "Pour aider à ajuster les séances suivantes"
+        ],
+        "correct": 2,
+        "why": "Le ressenti complète les mesures."
+      }
+    ],
+    "sources": [
+      [
+        "World Athletics — Construire son entraînement",
+        "https://worldathletics.org/personal-best/performance/mara-yamauchi-guide-be-your-own-coach"
+      ],
+      [
+        "World Athletics — Plans de course sur route",
+        "https://worldathletics.org/competitions/world-athletics-road-running-championships/world-athletics-road-running-championships-7204187/races/free-training-programs"
+      ]
+    ]
+  },
+  {
+    "id": "periodisation",
+    "cat": "Entraînement",
+    "title": "Les cycles de préparation et l’affûtage",
+    "desc": "Organiser l’entraînement sur plusieurs mois.",
+    "points": [
+      "Un programme alterne périodes de construction, travail spécifique et récupération.",
+      "La charge peut évoluer par blocs, avec des semaines plus légères.",
+      "L’affûtage avant une compétition vise à réduire la fatigue accumulée en maintenant des rappels adaptés."
+    ],
+    "practice": "Identifie tes objectifs intermédiaires et la phase actuelle de ton calendrier.",
+    "qs": [
+      {
+        "q": "À quoi sert une semaine allégée ?",
+        "options": [
+          "À récupérer et assimiler le travail",
+          "À annuler les adaptations",
+          "À remplacer chaque séance par une compétition"
+        ],
+        "correct": 0,
+        "why": "La récupération participe aux adaptations."
+      },
+      {
+        "q": "Avant une grande course, faut-il compenser brutalement les séances manquées ?",
+        "options": [
+          "Oui",
+          "Non",
+          "Uniquement la veille"
+        ],
+        "correct": 1,
+        "why": "Accumuler de la fatigue compromet l’objectif de l’affûtage."
+      }
+    ],
+    "sources": [
+      [
+        "World Athletics — Périodisation",
+        "https://worldathletics.org/personal-best/performance/peaking-periodisation-southern-hemisphere-athletes"
+      ],
+      [
+        "World Athletics — Construire son entraînement",
+        "https://worldathletics.org/personal-best/performance/mara-yamauchi-guide-be-your-own-coach"
+      ]
+    ]
+  },
+  {
+    "id": "race-pacing",
+    "cat": "Course à pied",
+    "title": "Gérer son allure en compétition",
+    "desc": "Éviter de partir au-dessus de son niveau.",
+    "points": [
+      "L’allure de départ doit tenir compte de la distance, du profil et de la préparation réelle.",
+      "Une accélération prématurée peut rendre la fin de course plus difficile.",
+      "Sur un parcours vallonné ou exposé à la chaleur, maintenir le même effort peut nécessiter des variations de vitesse."
+    ],
+    "practice": "Prépare des repères kilométriques réalistes et une stratégie de départ pour ta prochaine course.",
+    "qs": [
+      {
+        "q": "En montée, l’allure au kilomètre doit-elle absolument rester identique ?",
+        "options": [
+          "Oui",
+          "Seulement si le GPS fonctionne",
+          "Non"
+        ],
+        "correct": 2,
+        "why": "Le terrain modifie le coût de l’effort."
+      },
+      {
+        "q": "Au début de la course, que faire si l’ambiance pousse à accélérer ?",
+        "options": [
+          "Respecter le plan de départ",
+          "Suivre n’importe quel coureur",
+          "Sprinter"
+        ],
+        "correct": 0,
+        "why": "Le départ contrôlé limite les dépenses prématurées."
+      }
+    ],
+    "sources": [
+      [
+        "World Athletics — Plans de course sur route",
+        "https://worldathletics.org/competitions/world-athletics-road-running-championships/world-athletics-road-running-championships-7204187/races/free-training-programs"
+      ],
+      [
+        "World Athletics — Construire son entraînement",
+        "https://worldathletics.org/personal-best/performance/mara-yamauchi-guide-be-your-own-coach"
+      ]
+    ]
+  },
+  {
+    "id": "crawl",
+    "cat": "Natation",
+    "title": "Crawl : position et propulsion",
+    "desc": "Rendre chaque longueur plus efficace.",
+    "points": [
+      "Cherche une position allongée et relativement horizontale.",
+      "Une rotation maîtrisée du corps facilite les mouvements des bras.",
+      "Pour une nage d’endurance, le battement doit rester compatible avec une respiration confortable."
+    ],
+    "practice": "Sur quelques longueurs faciles, observe l’alignement du corps et la fluidité des mouvements.",
+    "qs": [
+      {
+        "q": "Une position allongée aide surtout à…",
+        "options": [
+          "Réduire la résistance à l’eau",
+          "Augmenter les éclaboussures",
+          "Bloquer la respiration"
+        ],
+        "correct": 0,
+        "why": "L’alignement favorise la glisse."
+      },
+      {
+        "q": "Pour travailler la technique, quelle option privilégier ?",
+        "options": [
+          "Toujours nager au maximum",
+          "Des longueurs contrôlées",
+          "Augmenter immédiatement toutes les distances"
+        ],
+        "correct": 1,
+        "why": "La vitesse ne doit pas masquer les défauts techniques."
+      }
+    ],
+    "sources": [
+      [
+        "Swim England — Technique du crawl",
+        "https://www.swimming.org/masters/improving-front-crawl-technique/19/"
+      ]
+    ]
+  },
+  {
+    "id": "swim-breathing",
+    "cat": "Natation",
+    "title": "Respirer en crawl sans se crisper",
+    "desc": "Coordonner souffle et rotation.",
+    "points": [
+      "Expire de manière régulière sous l’eau, puis inspire lors de la rotation.",
+      "Évite de lever fortement la tête : cela peut désorganiser l’alignement.",
+      "Adapte le côté et la fréquence de respiration à ton aisance ; ne cherche pas à retenir ton souffle."
+    ],
+    "practice": "À allure facile en bassin surveillé, concentre-toi sur l’expiration et une inspiration confortable.",
+    "qs": [
+      {
+        "q": "Quand peut-on expirer en crawl ?",
+        "options": [
+          "Uniquement hors de l’eau",
+          "Sous l’eau",
+          "Jamais"
+        ],
+        "correct": 1,
+        "why": "Une expiration régulière facilite l’inspiration."
+      },
+      {
+        "q": "Que privilégier plutôt qu’un exercice d’apnée ?",
+        "options": [
+          "Retenir son souffle le plus longtemps possible",
+          "Hyperventiler",
+          "Respirer naturellement et régulièrement"
+        ],
+        "correct": 2,
+        "why": "La respiration doit rester confortable."
+      }
+    ],
+    "sources": [
+      [
+        "Swim England — Respiration en crawl",
+        "https://www.swimming.org/justswim/improving-your-breathing-in-front-crawl/"
+      ]
+    ]
+  },
+  {
+    "id": "swim-open-water",
+    "cat": "Natation",
+    "title": "De la piscine à l’eau libre",
+    "desc": "Découvrir l’orientation et les contraintes de sécurité.",
+    "points": [
+      "En eau libre, le trajet n’est pas guidé par une ligne au fond du bassin.",
+      "Des regards brefs vers un repère permettent de corriger sa direction.",
+      "Nage dans une zone autorisée et surveillée, accompagne-toi et adapte la sortie aux conditions."
+    ],
+    "practice": "Travaille d’abord l’orientation avec un encadrant en piscine ; ne te lance pas seul en eau libre.",
+    "qs": [
+      {
+        "q": "Quel changement est spécifique à l’eau libre ?",
+        "options": [
+          "Le besoin de s’orienter",
+          "L’interdiction de respirer",
+          "L’absence de vagues partout"
+        ],
+        "correct": 0,
+        "why": "Les repères ne sont pas ceux du bassin."
+      },
+      {
+        "q": "Quelle préparation est préférable ?",
+        "options": [
+          "Partir seul sans repère",
+          "Apprendre en milieu surveillé",
+          "Ignorer les conditions"
+        ],
+        "correct": 1,
+        "why": "La sécurité prime sur la distance."
+      }
+    ],
+    "sources": [
+      [
+        "Swim England — Préparer l’eau libre en piscine",
+        "https://www.swimming.org/openwater/top-tips-for-preparing-for-open-water-swimming-in-the-pool/"
+      ]
+    ]
+  },
+  {
+    "id": "bike-gears",
+    "cat": "Cyclisme",
+    "title": "Cadence, braquets et montées",
+    "desc": "Choisir un rapport adapté à son effort.",
+    "points": [
+      "La cadence est le nombre de tours de pédale par minute.",
+      "Un braquet plus facile réduit généralement la force nécessaire à chaque tour pour une situation donnée.",
+      "Anticipe les changements de pente et cherche une cadence confortable plutôt qu’un chiffre universel."
+    ],
+    "practice": "Sur un parcours familier, compare le ressenti dans une montée avec différents rapports faciles.",
+    "qs": [
+      {
+        "q": "Que mesure la cadence ?",
+        "options": [
+          "La distance totale",
+          "Les tours de pédale par minute",
+          "Le nombre de vitesses"
+        ],
+        "correct": 1,
+        "why": "Elle décrit le rythme du pédalage."
+      },
+      {
+        "q": "En montée, quel principe est utile ?",
+        "options": [
+          "Bloquer le changement de vitesse",
+          "Choisir systématiquement le plus grand braquet",
+          "Adapter le rapport pour pédaler confortablement"
+        ],
+        "correct": 2,
+        "why": "Les vitesses permettent d’ajuster l’effort."
+      }
+    ],
+    "sources": [
+      [
+        "British Cycling — Choix des braquets",
+        "https://www.britishcycling.org.uk/news/article/20120704-Insight-Zone--Basic-tips-%E2%80%93-Gear-Selection-0"
+      ],
+      [
+        "British Cycling — Monter à vélo",
+        "https://www.britishcycling.org.uk/knowledge/skills/article/izn20180118-Get-Started-How-to-climb---10-top-tips-for-beginners-0"
+      ]
+    ]
+  },
+  {
+    "id": "bike-endurance",
+    "cat": "Cyclisme",
+    "title": "Sortie vélo d’endurance",
+    "desc": "Utiliser le vélo comme complément sportif.",
+    "points": [
+      "L’intensité se juge notamment au ressenti et au souffle ; la vitesse dépend du vent, de la pente et du vélo.",
+      "Un trajet régulier à effort modéré ne se résume pas à une vitesse moyenne élevée.",
+      "Prévois un matériel fonctionnel, une route adaptée et de quoi t’alimenter selon la durée."
+    ],
+    "practice": "Sur une sortie simple, note durée, ressenti et terrain au lieu de comparer uniquement la vitesse.",
+    "qs": [
+      {
+        "q": "La vitesse moyenne dépend-elle du vent ?",
+        "options": [
+          "Oui",
+          "Non",
+          "Seulement sur home trainer"
+        ],
+        "correct": 0,
+        "why": "Les conditions modifient la vitesse pour un effort donné."
+      },
+      {
+        "q": "Quel repère complète le compteur de vitesse ?",
+        "options": [
+          "Le prix du vélo",
+          "Le ressenti d’effort",
+          "Le nombre de vélos possédés"
+        ],
+        "correct": 1,
+        "why": "Le ressenti renseigne sur l’intensité relative."
+      }
+    ],
+    "sources": [
+      [
+        "CDC — Mesurer l’intensité",
+        "https://www.cdc.gov/physical-activity-basics/measuring/index.html"
+      ],
+      [
+        "British Cycling — Choix des braquets",
+        "https://www.britishcycling.org.uk/news/article/20120704-Insight-Zone--Basic-tips-%E2%80%93-Gear-Selection-0"
+      ]
+    ]
+  },
+  {
+    "id": "strength-basics",
+    "cat": "Renforcement",
+    "title": "Renforcement : régularité et technique",
+    "desc": "Développer la force utile à la pratique sportive.",
+    "points": [
+      "La régularité et la progression sont plus importantes qu’un programme complexe.",
+      "Choisis des mouvements maîtrisés et une résistance adaptée à l’objectif.",
+      "La fatigue induite par le renforcement doit être prise en compte dans l’organisation des autres entraînements."
+    ],
+    "practice": "Lors de la prochaine séance prévue, note les séries et répétitions effectivement réalisées ainsi que le ressenti.",
+    "qs": [
+      {
+        "q": "Quel principe privilégier ?",
+        "options": [
+          "Une charge maximale à chaque répétition",
+          "La progression et la qualité du mouvement",
+          "Des séances improvisées uniquement"
+        ],
+        "correct": 1,
+        "why": "La maîtrise des mouvements permet de progresser."
+      },
+      {
+        "q": "Le renforcement doit-il être compté dans la charge globale ?",
+        "options": [
+          "Non",
+          "Seulement en compétition",
+          "Oui"
+        ],
+        "correct": 2,
+        "why": "Il entraîne lui aussi de la fatigue et des adaptations."
+      }
+    ],
+    "sources": [
+      [
+        "ACSM — Recommandations de renforcement",
+        "https://acsm.org/science-spotlight-acsm-releases-new-position-stand-on-resistance-training/"
+      ]
+    ]
+  },
+  {
+    "id": "garmin-load",
+    "cat": "Données sportives",
+    "title": "Charge Garmin et statut d’entraînement",
+    "desc": "Comprendre les indicateurs sans les suivre aveuglément.",
+    "points": [
+      "Le statut d’entraînement combine plusieurs estimations, dont la charge, la VO₂ max et la VFC.",
+      "La préparation à l’entraînement tient compte notamment du sommeil, de la récupération et des tendances récentes.",
+      "Une donnée isolée ne doit pas commander automatiquement une modification du planning."
+    ],
+    "practice": "Compare les mesures de plusieurs jours au ressenti et au contenu réel des séances dans l’espace Coach.",
+    "qs": [
+      {
+        "q": "Un score bas interdit-il automatiquement toute séance ?",
+        "options": [
+          "Non",
+          "Oui",
+          "Seulement si la batterie est pleine"
+        ],
+        "correct": 0,
+        "why": "Le score est un repère parmi d’autres."
+      },
+      {
+        "q": "Quel contexte est pertinent ?",
+        "options": [
+          "Le classement d’un inconnu",
+          "Le sommeil, les séances et le ressenti",
+          "La couleur du cadran"
+        ],
+        "correct": 1,
+        "why": "Plusieurs observations permettent une interprétation plus utile."
+      }
+    ],
+    "sources": [
+      [
+        "Garmin — Statut d’entraînement",
+        "https://www.garmin.com/en-IE/garmin-technology/running-science/physiological-measurements/training-status/"
+      ],
+      [
+        "Garmin — Préparation à l’entraînement",
+        "https://www.garmin.com/rs-RS/garmin-technology/running-science/physiological-measurements/training-readiness/"
+      ]
+    ]
   }
 ];

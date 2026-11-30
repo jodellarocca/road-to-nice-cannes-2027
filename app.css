@@ -14,3 +14,5 @@
 #raceAnalytics h3{margin-top:20px}#raceTarget{margin:12px 0}#raceResultList{margin-top:12px}#raceResultList .u-card{margin:8px 0}#raceReference{width:100%;margin-bottom:10px}#raceAnalytics .u-grid{margin:10px 0}#raceAnalytics .u-tile{overflow-wrap:anywhere;min-width:0}
 
 #nutritionStudio h3{margin-top:20px}#nutritionStudio .u-grid{margin:12px 0}#nutritionStudio .u-card{margin:8px 0}#nutritionStudio .u-tile{min-width:0;overflow-wrap:anywhere}#nutritionStudio select{width:100%}.nutrition-timeline{max-height:300px;overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:8px;padding:0 12px}.nutrition-timeline p{border-bottom:1px solid rgba(127,127,127,.2);padding:8px 0;margin:0}.nutrition-timeline p:last-child{border:0}
+
+#academyTrackOverview{margin:12px 0}.academy-track-tile{text-align:left;white-space:normal;min-width:0;cursor:pointer}.academy-track-tile[aria-pressed=true]{outline:2px solid #3576cf;outline-offset:1px}.academy-track-tile strong{font-size:.95rem;overflow-wrap:anywhere}
