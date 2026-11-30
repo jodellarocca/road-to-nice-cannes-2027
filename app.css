@@ -48,3 +48,5 @@ html[data-theme=dark]{--bg:#0c1424;--card:#142036;--ink:#edf3ff;--muted:#a9b8d1;
 #planEdit form,#ideaForm{display:grid;gap:8px}#ideaList .team-item p{white-space:pre-wrap}#ideaList select{max-width:100%;min-height:44px}#ideasPanel button:disabled{opacity:.55;cursor:not-allowed}
 
 #profileForm{display:grid;gap:8px}#profileForm fieldset{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;min-width:0}#profileForm legend{font-weight:650;font-size:13px}.profile-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.profile-day{display:flex!important;align-items:center;gap:4px;min-height:44px;font-size:13px}.profile-day input{width:18px!important;min-height:18px!important;margin:0}#profilePreview,#profileApply{margin:8px 0}#profileApply{width:100%}
+
+#devicesForm,#manualSportForm,#manualRecoveryForm{display:grid;gap:8px}#deviceGuide{padding:10px 0}#deviceGuide p{margin:6px 0}#manualRecoveryList .team-item{overflow-wrap:anywhere}#devicesPanel button:disabled,#manualRecovery button:disabled,#manualSport button:disabled{opacity:.55;cursor:not-allowed}

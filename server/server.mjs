@@ -2,6 +2,7 @@ import http from 'node:http';
 import {createRoadPush} from './push.mjs';
 import {createTeam} from './team.mjs';
 import {createPlan} from './plan.mjs';
+import {createManualRecovery} from './manual-recovery.mjs';
 import {createIdeas} from './ideas.mjs';
 import {readFile} from 'node:fs/promises';
 import {createHmac,createHash,randomBytes,timingSafeEqual,sign as rsaSign} from 'node:crypto';
@@ -32,7 +33,7 @@ try{
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
   console.info('ROAD CONFIG: OK');
 }catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
-const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','devices.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
 function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
@@ -93,10 +94,11 @@ async function carnet(req,res,p){
  try{await job;}finally{if(carnetQueues.get(sheet)===job)carnetQueues.delete(sheet);}
 }
 const importQueues=new Map(),historyHeaders=['ID activité','Date','Sport','Nom','Appareil','Distance (km)','Durée (s)','Allure (min/km)','FC moy. (bpm)','D+ (m)','Source'];
+const importProviders=new Set(["Non précisée","Garmin","ICE-WATCH","COROS","Strava","Apple Santé","Apple Watch","Polar","Suunto","Samsung Health","Amazfit","Autre"]);
 const importSports=new Set(['RUNNING','WALKING','CYCLING','LAP_SWIMMING','SWIMMING','STRENGTH_TRAINING','OTHER']);
 const validNumber=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 export function validSportImport(x){
- if(!x||!/^import-[a-f0-9]{64}$/.test(x.id||'')||!['FIT','GPX','TCX'].includes(x.format)||!importSports.has(x.sport)||typeof x.name!=='string'||!x.name.trim()||x.name.length>120||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))return false;
+ if(!x||!/^import-[a-f0-9]{64}$/.test(x.id||'')||!['FIT','GPX','TCX','MANUAL'].includes(x.format)||(x.provider!==undefined&&!importProviders.has(x.provider))||!importSports.has(x.sport)||typeof x.name!=='string'||!x.name.trim()||x.name.length>120||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))return false;
  const d=new Date(x.date+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==x.date||x.date<'1990-01-01'||x.date>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}))return false;
  return validNumber(x.seconds,1,604800)&&(x.km===null||validNumber(x.km,0,5000))&&(x.hr===null||validNumber(x.hr,20,250))&&(x.elevation===null||validNumber(x.elevation,0,100000));
 }
@@ -120,16 +122,17 @@ async function sportImport(req,res,p){
  const job=prev.catch(()=>{}).then(async()=>{
    const v=await read(),dup=v.slice(1).find(r=>possibleSportDuplicate(x,r));if(dup)return json(res,409,{error:'possible duplicate',name:String(dup[3]||'Activité existante'),date:dup[1]});
    const sec=Math.round(x.seconds),km=x.km===null?'':Math.round(x.km*1000)/1000,ps=km>0?Math.round(sec/km):0,pace=ps?Math.floor(ps/60)+':'+String(ps%60).padStart(2,'0'):'';
-   const row=[x.id,x.date,x.sport,x.name.trim(),'Fichier '+x.format,km,sec,pace,x.hr===null?'':Math.round(x.hr),x.elevation===null?'':Math.round(x.elevation),'Import manuel '+x.format];
+   const row=[x.id,x.date,x.sport,x.name.trim(),(x.provider&&x.provider!=='Non précisée'?x.provider+' · ':'')+(x.format==='MANUAL'?'Saisie manuelle':'Fichier '+x.format),km,sec,pace,x.hr===null?'':Math.round(x.hr),x.elevation===null?'':Math.round(x.elevation),(x.format==='MANUAL'?'Import manuel · Saisie':'Import manuel '+x.format)];
    const r=await carnetGoogle(sheet,'/values/'+encodeURIComponent("'Historique Garmin'!A:K")+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[row]});
-   if(r.updates?.updatedRows!==1)throw Error('import not confirmed');const actual=(await read()).find(r=>r[0]===x.id);if(!actual||actual.slice(0,11).some((v,i)=>String(v)!==String(row[i])))throw Error('import readback');
+   if(r.updates?.updatedRows!==1)throw Error('import not confirmed');const actual=(await read()).find(r=>r[0]===x.id);if(!actual||actual.slice(0,11).some((v,i)=>String(v??'')!==String(row[i]??'')))throw Error('import readback');
    return json(res,200,{ok:true,id:x.id});
  });
- importQueues.set(sheet,job);try{await job;}finally{if(importQueues.get(sheet)===job)importQueues.delete(sheet);}
+ importQueues.set(sheet,job);try{return await job;}finally{if(importQueues.get(sheet)===job)importQueues.delete(sheet);}
 }
 const roadPush=cfg?createRoadPush({cfg,google:carnetGoogle,latestCarnet,json,body,accountId,cronToken:E.ROAD_PUSH_CRON_TOKEN}):null;
 const roadTeam=cfg?createTeam({cfg,raw:E.ROAD_TEAM_JSON,google:carnetGoogle,latestCarnet,json,accountId}):null;
 const roadPlan=cfg?createPlan({cfg,google:carnetGoogle,json,body,accountId}):null;
+const roadManualRecovery=cfg?createManualRecovery({cfg,google:carnetGoogle,json,body,accountId}):null;
 const roadIdeas=cfg?createIdeas({cfg,raw:E.ROAD_ADMIN_EMAIL,google:carnetGoogle,json,body,accountId}):null;
 async function handler(req,res){headers(res);const u=new URL(req.url,'http://localhost');const path=u.pathname;
  if(path==='/health')return json(res,200,{ok:true,configured:!!cfg});
@@ -161,6 +164,7 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   if(path==='/api/plan')return await roadPlan(req,res,p);
   if(path==='/api/ideas')return await roadIdeas(req,res,p);
   if(path==='/api/sport-import')return await sportImport(req,res,p);
+  if(path==='/api/manual-recovery')return await roadManualRecovery(req,res,p);
   if(path.startsWith('/api/sheets/')){if(req.headers['x-road-account']&&req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});return await sheets(req,res,u,p);}
   return json(res,404,{error:'not found'});
  }
