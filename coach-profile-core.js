@@ -94,7 +94,7 @@ function coachReview({activities=[],planning=[],journal={},profile={},goals=[],n
 function multisportLoad(activities,journal,now){
  if(!date(now))return null;
  const rows=[...new Map(activities.filter(a=>a&&a.id&&date(a.date)&&a.date>=shift(now,-14)&&a.date<now).map(a=>[String(a.id),a])).values()];
- const period=(lo,hi)=>{const a=rows.filter(x=>x.date>=lo&&x.date<=hi),sports={},hard=new Set(),covered=new Set();let minutes=0,knownDuration=0,knownLoad=0,load=0;
+ const period=(lo,hi)=>{const a=rows.filter(x=>x.date>=lo&&x.date<=hi),sports=Object.create(null),hard=new Set(),covered=new Set();let minutes=0,knownDuration=0,knownLoad=0,load=0;
  for(const x of a){const sec=finite(x.seconds)&&+x.seconds>0?+x.seconds:null,r=journal?.rpe?.['activity:'+x.id],score=r?.d===x.date&&Number.isInteger(r.r)&&r.r>=0&&r.r<=10?r.r:null,k=typeof x.sport==='string'&&x.sport?x.sport:'OTHER';const v=sports[k]??={count:0,minutes:0,known:0,load:0,loadCount:0};v.count++;if(sec!==null){knownDuration++;minutes+=sec/60;v.known++;v.minutes+=sec/60;if(score!==null){knownLoad++;load+=sec/60*score;v.load+=sec/60*score;v.loadCount++;covered.add(x.date)}}if(score!==null&&score>=7)hard.add(x.date)}
  const days=[...hard].sort(),consecutive=days.some((d,i)=>i>0&&shift(days[i-1],1)===d);
  return {count:a.length,knownDuration,minutes:knownDuration?Math.round(minutes):null,knownLoad,load:knownLoad?Math.round(load):null,loadDays:covered.size,hardDays:days.length,consecutive,sports:Object.entries(sports).map(([sport,v])=>({sport,count:v.count,minutes:v.known?Math.round(v.minutes):null,known:v.known,load:v.loadCount?Math.round(v.load):null,loadCount:v.loadCount})).sort((a,b)=>b.count-a.count)};
