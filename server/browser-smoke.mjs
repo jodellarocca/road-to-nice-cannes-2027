@@ -30,6 +30,9 @@ try{
  const malformed=await page.evaluate(async()=>{try{await globalThis.ROAD_PLAN_DOCUMENT.read(new File(['not a zip'],'broken.docx'));return false}catch{return true}});assert.equal(malformed,true);
  console.log('Document import: compressed DOCX, XLSX, textual PDF and malformed input OK');
 
+
+ await page.goto(base+'/#univers');const trialUI=await page.evaluate(()=>({exists:!!document.getElementById('nutritionTrialForm'),disabled:document.getElementById('nutritionTrialSave').disabled,calc:globalThis.ROAD_NUTRITION.analyzeTrial({id:'demo',name:'Demo',date:'2027-01-05',minutes:120,carbs:80,water:1000,sodium:null,before:70,after:69,urine:100,targetCarbs:50,tolerance:'Bonne',note:''})}));assert.equal(trialUI.exists,true);assert.equal(trialUI.disabled,true);assert.equal(trialUI.calc.carbRate,40);assert.equal(trialUI.calc.sweatRate,950);assert.equal(trialUI.calc.sodiumRate,null);
+ console.log('Nutrition trial: real intake calculation, unknowns, and unauthenticated write disabled OK');
  for(const width of [320,393,768,1280]){await page.setViewportSize({width,height:852});await page.goto(base+'/#accueil');await page.locator('#homeSession').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow at '+width)}
  assert.deepEqual(errors,[]);console.log('Browser smoke: navigation, search, week change, import disclosure, responsive widths and JS errors OK');
 }finally{await browser?.close();server.kill()}
