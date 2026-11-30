@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {createRoadPush} from './push.mjs';
 import {readFile} from 'node:fs/promises';
 import {createHmac,createHash,randomBytes,timingSafeEqual,sign as rsaSign} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -28,7 +29,7 @@ try{
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
   console.info('ROAD CONFIG: OK');
 }catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
-const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
 function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
@@ -123,6 +124,7 @@ async function sportImport(req,res,p){
  });
  importQueues.set(sheet,job);try{await job;}finally{if(importQueues.get(sheet)===job)importQueues.delete(sheet);}
 }
+const roadPush=cfg?createRoadPush({cfg,google:carnetGoogle,latestCarnet,json,body,accountId,cronToken:E.ROAD_PUSH_CRON_TOKEN}):null;
 async function handler(req,res){headers(res);const u=new URL(req.url,'http://localhost');const path=u.pathname;
  if(path==='/health')return json(res,200,{ok:true,configured:!!cfg});
  if(path==='/runtime.js'&&req.method==='GET'){res.writeHead(200,{'Content-Type':types.js});return res.end('window.ROAD_MANAGED=true;');}
@@ -143,7 +145,9 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
    const age=30*24*3600;res.setHeader('Set-Cookie',[cookie(stateCookie,'',0),cookie(sessionCookie,seal({kind:'session',email,sub:String(who.sub),exp:Date.now()+age*1000}),age)]);return redirect(res,'/#accueil');
   }
   if(path==='/auth/logout'&&req.method==='POST'&&req.headers.origin===cfg.origin){res.setHeader('Set-Cookie',cookie(sessionCookie,'',0));return json(res,200,{ok:true});}
+  if(path==='/api/push/daily')return roadPush.daily(req,res);
   const p=session(req);if(!p)return json(res,401,{error:'authentication required'});
+  if(path.startsWith('/api/push/'))return roadPush.handle(req,res,p,path);
   if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp,account:accountId(p)});
   if(path==='/api/carnet')return await carnet(req,res,p);
   if(path==='/api/sport-import')return await sportImport(req,res,p);

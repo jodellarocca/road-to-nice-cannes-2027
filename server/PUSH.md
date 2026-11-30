@@ -1,0 +1,7 @@
+# Notifications push 4.1
+
+The browser subscribes only after an explicit user gesture. The subscription is stored in a hidden, private tab of the account spreadsheet. The push payload is generic and encrypted. The VAPID key is derived with a domain-separated HMAC from the existing server secret; rotating SESSION_SECRET requires resubscribing devices. No additional npm dependency is required.
+
+The free Render service sleeps when idle. To send a daily reminder, set a randomly generated ROAD_PUSH_CRON_TOKEN (at least 32 bytes) in Render Environment, and configure an external scheduled HTTPS POST to /api/push/daily with Authorization: Bearer <same secret>. Never put the secret in a URL or commit it to GitHub. Schedule around 07:15 Europe/Paris. Calls are deduplicated per device and local day; the server checks the private planning, goals and recent coach reports, respecting notification preferences. At most one daily generic alert. An accepted push is not proof of device receipt. For best-effort deduplication a daily attempt is recorded before sending; transient failures are not retried that day. No external scheduler is enabled by this commit.
+
+On the installed iOS web app, open the bell, activate push and accept the OS prompt, then send a test. Use Disable before account changes. The test is rate limited to one per minute. Logout attempts to revoke the subscription. No push secrets or endpoints should be shared in chat or source code.
