@@ -33,7 +33,7 @@ try{
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
   console.info('ROAD CONFIG: OK');
 }catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
-const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','devices.js','plan-import-core.js','plan-import.js','ai-coach-core.js','ai-coach.js','race-strategy.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','notifications.js','push-client.js','team-core.js','team.js','ideas.js','coach-profile-core.js','coach-profile.js','devices.js','plan-import-core.js','plan-document.js','plan-import.js','ai-coach-core.js','ai-coach.js','race-strategy.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
 function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
@@ -174,6 +174,7 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   return json(res,404,{error:'not found'});
  }
  if(req.method!=='GET'&&req.method!=='HEAD')return json(res,405,{error:'method not allowed'});
+ if((req.method==='GET'||req.method==='HEAD')&&['/vendor/pdf.mjs','/vendor/pdf.worker.mjs'].includes(path)){try{const bytes=await readFile(resolve(root,'node_modules/pdfjs-dist/build',path.split('/').at(-1)));res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache'});return res.end(req.method==='HEAD'?undefined:bytes)}catch{return json(res,404,{error:'PDF reader not installed'})}}
  const file=path==='/'?'index.html':path.slice(1);if(!staticFiles.has(file))return json(res,404,{error:'not found'});const bytes=await readFile(resolve(root,file));res.writeHead(200,{'Content-Type':types[file.split('.').at(-1)]||'application/octet-stream'});return res.end(req.method==='HEAD'?undefined:bytes);
 }
 export function start(){return http.createServer((req,res)=>handler(req,res).catch(()=>{if(!res.headersSent)json(res,502,{error:'Service temporairement indisponible'});else res.end();})).listen(PORT,'0.0.0.0',()=>console.info('Road server ready'));} 

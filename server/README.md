@@ -5,7 +5,7 @@ Cette version conserve GitHub Pages comme mode historique. Le serveur Node hébe
 ## Déploiement Render
 
 - Nouveau Web Service relié au dépôt, branche main.
-- Runtime Node (22 ou supérieur). Build: npm test. Start: npm start. Health check: /health.
+- Runtime Node (22 ou supérieur). Build: npm install --ignore-scripts --no-audit --no-fund && npm test. Start: npm start. Health check: /health.
 - Ne pas exposer les secrets dans le code, GitHub, une capture ou un chat.
 - Variables à fournir uniquement dans les paramètres secrets du service :
   - GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET : client OAuth web Google. Redirection autorisée : URL HTTPS réelle du service + /auth/callback. Le scope demandé est openid email.
@@ -18,3 +18,6 @@ Cette version conserve GitHub Pages comme mode historique. Le serveur Node hébe
 - Le proxy n'accepte que les plages explicitement prévues et les écritures RAW de validation/notes ou sauvegardes. Les secrets ne sont jamais envoyés au navigateur.
 - Test avant migration : connexion autorisée, refus d'un compte non autorisé, lecture, écriture d'une journée, sauvegarde/restauration, vérification des données et des contrôles d'accès. Exporter ou sauvegarder les carnets locaux avant de changer d'origine. Ne supprimer l'ancienne icône qu'après validation.
 - Strava n'est pas activé dans cette version. Il nécessitera sa propre autorisation OAuth et un stockage persistant sécurisé des jetons, avec respect des permissions et des conditions d'utilisation.
+
+## Import de documents (6.2)
+Le navigateur lit les fichiers localement, sans transfert du document au serveur. Word : tableau unique ; Excel : feuille visible unique, quatre colonnes sans cellules fusionnées ni formules ; PDF : texte sélectionnable uniquement, sans OCR. Le lecteur PDF.js est servi localement depuis la dépendance npm épinglée ; GitHub Pages seul ne fournit pas cet endpoint. Les fichiers non structurés nécessitent une correction manuelle avant prévisualisation. Seules les journées libres confirmées sont envoyées à l'API existante.
