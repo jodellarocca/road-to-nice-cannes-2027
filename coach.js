@@ -64,7 +64,7 @@ const signature=p=>JSON.stringify([p?.type||'',p?.title||'',p?.detail||'']);
 const adaptation=k=>k==='rest'?'Remplacer la séance par du repos ou une activité de récupération très légère.':'Conserver le sport prévu, réduire la durée d’environ un tiers et rester en aisance respiratoire, sans fractionné ni intensité soutenue.';
 function proposal(d,loaded){const p=d.session;if(!loaded||!p||d.rest||d.completed||p.done||/course officielle|compétition|competition|dossard|marathon|semi-marathon/i.test(p.type+' '+p.title)||!['review','caution'].includes(d.level))return null;return {kind:d.level==='review'?'rest':'easy',signature:signature(p)}}
 function decisionFor(j,date,p){const v=j.decisions[date];return v&&p&&v.signature===signature(p)?v:null}
-if(typeof document==='undefined'){globalThis.ROAD_COACH_COMPUTE=compute;globalThis.ROAD_DAILY_ADVICE=dailyAdvice;globalThis.ROAD_JOURNAL={cleanJournal,proposal,decisionFor};return;}
+globalThis.ROAD_COACH_COMPUTE=compute;globalThis.ROAD_DAILY_ADVICE=dailyAdvice;globalThis.ROAD_JOURNAL={cleanJournal,proposal,decisionFor};if(typeof document==='undefined')return;
 const $=i=>document.getElementById(i),fmt=(x,n=1)=>Number(x).toLocaleString('fr-FR',{maximumFractionDigits:n}),day=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 let acts=[],rec=[],plan=[],okA=false,okR=false,okP=false,feeling='',feelingDay='',journal=cleanJournal({}),journalNotice='',selectedRpe='';
 const store=window.roadPrivate;
