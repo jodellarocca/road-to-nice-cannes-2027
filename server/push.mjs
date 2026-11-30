@@ -1,3 +1,4 @@
+import {configuredTeam} from './team.mjs';
 import {createECDH,createHmac,createHash,createPrivateKey,sign,randomBytes,hkdfSync,createCipheriv,timingSafeEqual} from 'node:crypto';
 const b64=v=>Buffer.from(v).toString('base64url'),h=s=>createHash('sha256').update(s).digest('hex');
 const validHosts=new Set(['web.push.apple.com','fcm.googleapis.com','updates.push.services.mozilla.com']);
@@ -28,7 +29,8 @@ export function feedbackCandidates({today,activities=[],plan=[],carnet={}}){
 }
 export function pendingFeedback(candidates,ledger){const seen=new Set(ledger.map(x=>x[1]));return candidates.filter(x=>!seen.has(h(x.id))&&(!x.alias||!seen.has(h(x.alias))))}
 
-export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cronToken}){
+export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cronToken,teamRaw}){
+ const group=configuredTeam(teamRaw,cfg.accounts,cfg.secret),{sharedView,filterResponses,teamReminderEvents}=globalThis.ROAD_TEAM_CORE;
  const vapid=vapidFromSecret(cfg.secret),queues=new Map(),cronReady=typeof cronToken==='string'&&Buffer.byteLength(cronToken)>=32;
  async function locked(sheet,fn){const previous=queues.get(sheet)||Promise.resolve(),job=previous.catch(()=>{}).then(fn);queues.set(sheet,job);try{return await job}finally{if(queues.get(sheet)===job)queues.delete(sheet)}}
  async function tab(sheet,create=false){const m=await google(sheet,'?fields=sheets(properties(sheetId,title))');let s=m.sheets?.find(x=>x.properties?.title===title)?.properties;if(s)return s.sheetId;if(!create)return null;const used=new Set((m.sheets||[]).map(x=>x.properties?.sheetId));let id=20271112;while(used.has(id))id++;await google(sheet,':batchUpdate',{requests:[{addSheet:{properties:{sheetId:id,title,gridProperties:{rowCount:1000,columnCount:7,frozenRowCount:1},hidden:true}}},{updateCells:{start:{sheetId:id,rowIndex:0,columnIndex:0},rows:[{values:headers.map(stringValue=>({userEnteredValue:{stringValue}}))}],fields:'userEnteredValue'}}]});return id}
@@ -53,8 +55,9 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
   running=true;let accepted=0,failed=0;const diagnostics={};
   const fail=stage=>{failed++;diagnostics[stage]=(diagnostics[stage]||0)+1};
   try{
-   const today=localDate();
-   for(const sheet of cfg.accounts.values()){
+   const today=localDate(),tomorrow=new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10),cache=new Map();
+   async function teamSnapshot(email){if(cache.has(email))return cache.get(email);const promise=(async()=>{const b=await google(cfg.accounts.get(email),'/values/'+encode("'Sauvegardes application'!A1:D")+'?valueRenderOption=UNFORMATTED_VALUE'),last=latestCarnet(b.values);return sharedView(last.raw?JSON.parse(last.raw):{},group.id,accountId({email}))})();cache.set(email,promise);return promise}
+   for(const [email,sheet] of cfg.accounts){
     let stage='subscription_table';
     try{await locked(sheet,async()=>{
      if(await tab(sheet)===null)return;
@@ -66,10 +69,12 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
      const [p,b,c]=await Promise.all([get('Planning!A1:G','read_planning'),get("'Sauvegardes application'!A1:D",'read_carnet'),get("'Bilans coach'!A1:G",'read_coach')]);
      stage='decode_carnet';
      const last=latestCarnet(b.values),carnet=last.raw?JSON.parse(last.raw):{};
+     let teamAlert=false;
+     if(group?.members.includes(email)&&carnet?.notifications?.prefs?.team!==false){const own=sharedView(carnet,group.id,accountId({email}));if(own){cache.set(email,Promise.resolve(own));const others=await Promise.allSettled(group.members.filter(e=>e!==email).map(teamSnapshot));const members=filterResponses([own,...others.filter(r=>r.status==='fulfilled'&&r.value).map(r=>r.value)]);teamAlert=teamReminderEvents(members,own.id,today,tomorrow).length>0}}
      for(const {r,i}of active){
       stage='evaluate_reminder';
       const result=shouldNotify({today,plan:(p.values||[]).slice(1),carnet,reports:(c.values||[]).slice(1),lastCoach:r[6]});
-      if(!result.send)continue;
+      if(!result.send&&!teamAlert)continue;
       const sub=decode(r);
       r[3]=today;r[5]=new Date().toISOString();if(result.coach)r[6]=result.coach;
       stage='save_reminder';
