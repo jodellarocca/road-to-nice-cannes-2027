@@ -16,3 +16,5 @@
 #nutritionStudio h3{margin-top:20px}#nutritionStudio .u-grid{margin:12px 0}#nutritionStudio .u-card{margin:8px 0}#nutritionStudio .u-tile{min-width:0;overflow-wrap:anywhere}#nutritionStudio select{width:100%}.nutrition-timeline{max-height:300px;overflow:auto;border:1px solid rgba(127,127,127,.3);border-radius:8px;padding:0 12px}.nutrition-timeline p{border-bottom:1px solid rgba(127,127,127,.2);padding:8px 0;margin:0}.nutrition-timeline p:last-child{border:0}
 
 #academyTrackOverview{margin:12px 0}.academy-track-tile{text-align:left;white-space:normal;min-width:0;cursor:pointer}.academy-track-tile[aria-pressed=true]{outline:2px solid #3576cf;outline-offset:1px}.academy-track-tile strong{font-size:.95rem;overflow-wrap:anywhere}
+
+#sportImportPreview{margin:12px 0}#sportImportPreview .u-tile{overflow-wrap:anywhere;min-width:0}#sportImport input[type=file]{max-width:100%}#sportImportForm[hidden]{display:none}

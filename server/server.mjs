@@ -28,7 +28,7 @@ try{
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
   console.info('ROAD CONFIG: OK');
 }catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
-const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
+const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','private-sync.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','coach.js','performance.js','nutrition.js','import-sport.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
 function json(res,status,obj){headers(res);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
@@ -88,6 +88,41 @@ async function carnet(req,res,p){
  carnetQueues.set(sheet,job);
  try{await job;}finally{if(carnetQueues.get(sheet)===job)carnetQueues.delete(sheet);}
 }
+const importQueues=new Map(),historyHeaders=['ID activité','Date','Sport','Nom','Appareil','Distance (km)','Durée (s)','Allure (min/km)','FC moy. (bpm)','D+ (m)','Source'];
+const importSports=new Set(['RUNNING','WALKING','CYCLING','LAP_SWIMMING','SWIMMING','STRENGTH_TRAINING','OTHER']);
+const validNumber=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+export function validSportImport(x){
+ if(!x||!/^import-[a-f0-9]{64}$/.test(x.id||'')||!['FIT','GPX','TCX'].includes(x.format)||!importSports.has(x.sport)||typeof x.name!=='string'||!x.name.trim()||x.name.length>120||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))return false;
+ const d=new Date(x.date+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==x.date||x.date<'1990-01-01'||x.date>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}))return false;
+ return validNumber(x.seconds,1,604800)&&(x.km===null||validNumber(x.km,0,5000))&&(x.hr===null||validNumber(x.hr,20,250))&&(x.elevation===null||validNumber(x.elevation,0,100000));
+}
+export function possibleSportDuplicate(x,r){
+ if(String(r[0])===x.id)return true;
+ const swim=s=>['SWIMMING','LAP_SWIMMING'].includes(s)?'SWIMMING':s;
+ if(r[1]!==x.date||swim(r[2])!==swim(x.sport))return false;
+ const n=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
+ const km=n(r[5])&&x.km!==null,sec=n(r[6]);
+ if(km&&Math.abs(Number(r[5])-x.km)>Math.max(.15,x.km*.05))return false;
+ if(sec&&Math.abs(Number(r[6])-x.seconds)>Math.max(120,x.seconds*.10)&&!(x.format==='GPX'&&km))return false;
+ return km||sec;
+}
+async function sportImport(req,res,p){
+ if(req.method!=='POST'||req.headers.origin!==cfg.origin||!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,403,{error:'write denied'});
+ if(req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});
+ const x=await body(req);if(!validSportImport(x))return json(res,400,{error:'invalid activity'});
+ const sheet=cfg.accounts.get(p.email),range=encodeURIComponent("'Historique Garmin'!A1:K");
+ const read=async()=>{const v=(await carnetGoogle(sheet,'/values/'+range+'?valueRenderOption=UNFORMATTED_VALUE')).values;if(JSON.stringify(v?.[0])!==JSON.stringify(historyHeaders))throw Error('history header');return v;};
+ const prev=importQueues.get(sheet)||Promise.resolve();
+ const job=prev.catch(()=>{}).then(async()=>{
+   const v=await read(),dup=v.slice(1).find(r=>possibleSportDuplicate(x,r));if(dup)return json(res,409,{error:'possible duplicate',name:String(dup[3]||'Activité existante'),date:dup[1]});
+   const sec=Math.round(x.seconds),km=x.km===null?'':Math.round(x.km*1000)/1000,ps=km>0?Math.round(sec/km):0,pace=ps?Math.floor(ps/60)+':'+String(ps%60).padStart(2,'0'):'';
+   const row=[x.id,x.date,x.sport,x.name.trim(),'Fichier '+x.format,km,sec,pace,x.hr===null?'':Math.round(x.hr),x.elevation===null?'':Math.round(x.elevation),'Import manuel '+x.format];
+   const r=await carnetGoogle(sheet,'/values/'+encodeURIComponent("'Historique Garmin'!A:K")+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[row]});
+   if(r.updates?.updatedRows!==1)throw Error('import not confirmed');const actual=(await read()).find(r=>r[0]===x.id);if(!actual||actual.slice(0,11).some((v,i)=>String(v)!==String(row[i])))throw Error('import readback');
+   return json(res,200,{ok:true,id:x.id});
+ });
+ importQueues.set(sheet,job);try{await job;}finally{if(importQueues.get(sheet)===job)importQueues.delete(sheet);}
+}
 async function handler(req,res){headers(res);const u=new URL(req.url,'http://localhost');const path=u.pathname;
  if(path==='/health')return json(res,200,{ok:true,configured:!!cfg});
  if(path==='/runtime.js'&&req.method==='GET'){res.writeHead(200,{'Content-Type':types.js});return res.end('window.ROAD_MANAGED=true;');}
@@ -111,6 +146,7 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   const p=session(req);if(!p)return json(res,401,{error:'authentication required'});
   if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp,account:accountId(p)});
   if(path==='/api/carnet')return await carnet(req,res,p);
+  if(path==='/api/sport-import')return await sportImport(req,res,p);
   if(path.startsWith('/api/sheets/')){if(req.headers['x-road-account']&&req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});return await sheets(req,res,u,p);}
   return json(res,404,{error:'not found'});
  }
