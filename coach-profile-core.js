@@ -90,5 +90,35 @@ function coachReview({activities=[],planning=[],journal={},profile={},goals=[],n
  }
  return {easy,easyDays:distinct.length,pending,nextRace,review,fatigue,todayFeeling,reasons,entry};
 }
-root.ROAD_PROFILE={coachReview,cleanProfile,generate,trainingReview,generateNext,shift,targets};
+
+function multisportLoad(activities,journal,now){
+ if(!date(now))return null;
+ const rows=[...new Map(activities.filter(a=>a&&a.id&&date(a.date)&&a.date>=shift(now,-14)&&a.date<now).map(a=>[String(a.id),a])).values()];
+ const period=(lo,hi)=>{const a=rows.filter(x=>x.date>=lo&&x.date<=hi),sports={},hard=new Set(),covered=new Set();let minutes=0,knownDuration=0,knownLoad=0,load=0;
+ for(const x of a){const sec=finite(x.seconds)&&+x.seconds>0?+x.seconds:null,r=journal?.rpe?.['activity:'+x.id],score=r?.d===x.date&&Number.isInteger(r.r)&&r.r>=0&&r.r<=10?r.r:null,k=typeof x.sport==='string'&&x.sport?x.sport:'OTHER';const v=sports[k]??={count:0,minutes:0,known:0,load:0,loadCount:0};v.count++;if(sec!==null){knownDuration++;minutes+=sec/60;v.known++;v.minutes+=sec/60;if(score!==null){knownLoad++;load+=sec/60*score;v.load+=sec/60*score;v.loadCount++;covered.add(x.date)}}if(score!==null&&score>=7)hard.add(x.date)}
+ const days=[...hard].sort(),consecutive=days.some((d,i)=>i>0&&shift(days[i-1],1)===d);
+ return {count:a.length,knownDuration,minutes:knownDuration?Math.round(minutes):null,knownLoad,load:knownLoad?Math.round(load):null,loadDays:covered.size,hardDays:days.length,consecutive,sports:Object.entries(sports).map(([sport,v])=>({sport,count:v.count,minutes:v.known?Math.round(v.minutes):null,known:v.known,load:v.loadCount?Math.round(v.load):null,loadCount:v.loadCount})).sort((a,b)=>b.count-a.count)};
+ };
+ const recent=period(shift(now,-7),shift(now,-1)),previous=period(shift(now,-14),shift(now,-8));
+ const comparable=recent.count>0&&previous.count>0&&recent.knownLoad===recent.count&&previous.knownLoad===previous.count&&recent.loadDays>=2&&previous.loadDays>=2;
+ return {recent,previous,comparable,delta:comparable?recent.load-previous.load:null};
+}
+function evidenceReview(input){
+ const x=coachReview(input);if(x.error)return x;
+ const load=multisportLoad(input.activities||[],input.journal||{},input.now);
+ const recovery=input.recoveryEvidence;
+ const metrics=Array.isArray(recovery?.metrics)?recovery.metrics.filter(m=>m&&m.comparable===true&&typeof m.name==='string').map(m=>({name:m.name,alert:m.alert===true})):[],alerts=metrics.filter(m=>m.alert).length;
+ const evidence={load,metrics,alerts,available:metrics.length,subjective:x.fatigue,consecutive:!!load?.recent.consecutive};
+ // A cluster of measured recovery changes plus distinct hard days can support a conservative review, never a load increase.
+ if(!x.entry&&!x.fatigue&&alerts>=2&&evidence.consecutive&&input.coverage===true){
+ const p=cleanProfile(input.profile),race=x.nextRace,now=input.now;
+ if(p.mode!=='self'&&!(race&&race.date<=shift(now,14))){
+ const rows=input.planning||[],candidate=rows.filter(r=>r&&date(r.date)&&r.date>now&&r.date<=shift(now,7)&&r.type==='Soutenu'&&!r.done&&rows.filter(a=>a.date===r.date).length===1).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ if(candidate){x.entry={date:candidate.date,type:'Repos',title:'Récupération · séance soutenue reportée sans rattrapage',detail:'Journée sans séance soutenue. Réévalue tes sensations avant la suite du programme. Ne reporte pas automatiquement cette charge sur un autre jour.',base:[String(candidate.type),String(candidate.title??''),String(candidate.detail??'')],reason:'Au moins deux tendances personnelles défavorables de récupération et deux journées consécutives avec effort déclaré élevé. Proposition prudente, sans diagnostic ni ajout de charge.'};x.reasons=[]}
+ }
+ }
+ return {...x,evidence};
+}
+
+root.ROAD_PROFILE={multisportLoad,evidenceReview,coachReview,cleanProfile,generate,trainingReview,generateNext,shift,targets};
 })(globalThis);
