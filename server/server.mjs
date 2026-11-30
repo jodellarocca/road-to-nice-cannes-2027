@@ -8,19 +8,26 @@ const E=process.env,PORT=Number(E.PORT||3000),scope='https://www.googleapis.com/
 const base64=x=>Buffer.from(x).toString('base64url'),rnd=()=>randomBytes(32).toString('base64url');
 const sessionCookie='__Host-road_session',stateCookie='__Host-road_oauth';
 let cfg=null,access=null;
+let configStep='APP_ORIGIN / RENDER_EXTERNAL_URL';
 try{
   const origin=new URL(E.APP_ORIGIN||E.RENDER_EXTERNAL_URL||'').origin;
-  if(!origin.startsWith('https://')||!E.GOOGLE_CLIENT_ID||!E.GOOGLE_CLIENT_SECRET||!E.SESSION_SECRET||Buffer.byteLength(E.SESSION_SECRET)<32)throw Error();
-  const accounts=JSON.parse(E.ROAD_ACCOUNTS_JSON||'{}'),svc=JSON.parse(E.GOOGLE_SERVICE_ACCOUNT_JSON||'{}');
-  if(!svc.client_email||!svc.private_key||svc.type!=='service_account'||!Object.keys(accounts).length)throw Error();
-  const map=new Map();
+  if(!origin.startsWith('https://'))throw Error();
+  configStep='GOOGLE_CLIENT_ID';if(!E.GOOGLE_CLIENT_ID)throw Error();
+  configStep='GOOGLE_CLIENT_SECRET';if(!E.GOOGLE_CLIENT_SECRET)throw Error();
+  configStep='SESSION_SECRET (32 octets minimum)';if(!E.SESSION_SECRET||Buffer.byteLength(E.SESSION_SECRET)<32)throw Error();
+  configStep='ROAD_ACCOUNTS_JSON (format JSON)';const accounts=JSON.parse(E.ROAD_ACCOUNTS_JSON||'{}');
+  if(!accounts||typeof accounts!=='object'||Array.isArray(accounts)||!Object.keys(accounts).length)throw Error();
+  configStep='GOOGLE_SERVICE_ACCOUNT_JSON (format JSON)';const svc=JSON.parse(E.GOOGLE_SERVICE_ACCOUNT_JSON||'{}');
+  configStep='GOOGLE_SERVICE_ACCOUNT_JSON (champs requis)';if(!svc||!svc.client_email||!svc.private_key||svc.type!=='service_account')throw Error();
+  configStep='ROAD_ACCOUNTS_JSON (adresse Gmail ou identifiant de feuille)';const map=new Map();
   for(const [email,sheet]of Object.entries(accounts)){
     if(!/^[a-z0-9._+-]+@gmail\.com$/i.test(email)||typeof sheet!=='string'||!/^[-_A-Za-z0-9]{20,}$/.test(sheet))throw Error();
     map.set(email.toLowerCase(),sheet);
   }
-  if(new Set(map.values()).size!==map.size)throw Error();
+  configStep='ROAD_ACCOUNTS_JSON (doublon de feuille ou de compte)';if(new Set(map.values()).size!==map.size||map.size!==Object.keys(accounts).length)throw Error();
   cfg={origin,accounts:map,svc,secret:E.SESSION_SECRET,client:E.GOOGLE_CLIENT_ID,clientSecret:E.GOOGLE_CLIENT_SECRET};
-}catch{console.info('Private backend is not configured; static application remains available.');}
+  console.info('ROAD CONFIG: OK');
+}catch{console.info('ROAD CONFIG: verification requise — '+configStep);console.info('Private backend is not configured; static application remains available.');}
 const staticFiles=new Set(['index.html','app.css','app.js','runtime.js','sync.js','history.js','progress.js','academy-data.js','academy.js','lexicon.js','universe.js','advanced.js','sw.js','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png']);
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'};
 function headers(res){res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');}
