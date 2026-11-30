@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+await import('../coach.js');
+const calc=globalThis.ROAD_COACH_COMPUTE;
+test('deduplicates activities, excludes current day, handles missing durations',()=>{const a={id:'a',sport:'RUNNING',date:'2026-11-29',km:10,seconds:3600};const r=calc([a,a,{id:'b',sport:'WALKING',date:'2026-11-28',km:4,seconds:''},{id:'c',sport:'RUNNING',date:'2026-11-30',km:12,seconds:4000}],[],[],'2026-11-30');assert.equal(r.current.km,10);assert.equal(r.current.count,2);assert.equal(r.current.durCount,1);assert.equal(r.current.minutes,60);assert.equal(r.signals[0].delta,null)});
+test('compares only sufficiently measured completed days and upcoming sessions',()=>{const rec=Array.from({length:14},(_,i)=>{const d=new Date(Date.UTC(2026,10,16+i)).toISOString().slice(0,10);return [d,0,50,7,i<7?70:80,40,0,0,0,0,0,0,0,0,'Garmin','Jour passé']});const r=calc([],rec,[{date:'2026-11-29',type:'Repos',done:false},{date:'2026-11-28',type:'Endurance',done:true},{date:'2026-12-01',type:'Natation',done:false}],'2026-11-30');assert.equal(r.signals[0].delta,10);assert.equal(r.planned,1);assert.equal(r.completed,1);assert.equal(r.upcoming[0].type,'Natation')});
