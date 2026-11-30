@@ -11,11 +11,19 @@ function render(){
  $('manualSportStatus').textContent=activityStatus||(!ready?'Connecte ton compte Google.':'Les doublons probables sont refusés.');
  $('manualRecoveryStatus').textContent=recoveryStatus||(!ready?'Connecte ton compte Google.':!recoveryLoaded?'Actualise pour accéder aux mesures.':'Une entrée manuelle par jour. Les 90 dernières sont consultables ici.');
  const g=$('deviceGuide');g.replaceChildren();const x=profile();
- if(x.brand||x.app){g.append(el('strong',[x.brand,x.model,x.app&&x.app!==x.brand?x.app:''].filter(Boolean).join(' · ')));if(x.brand==='ICE-WATCH')g.append(el('p','Utilise ICE Smart ou Strava pour retrouver le résumé de tes séances. Si un fichier compatible est disponible, importe-le ; sinon recopie les chiffres.','muted'));else if(x.brand==='COROS')g.append(el('p','Utilise les exports sportifs de ton application COROS, ou recopie le résumé.','muted'));else if(x.brand==='Garmin')g.append(el('p','Le choix Garmin n’active pas de synchronisation : elle dépend d’une connexion individuelle déjà configurée.','muted'));else g.append(el('p','Exporte un fichier compatible depuis ton service si disponible, ou saisis les chiffres.','muted'))}
+
+ const label=[x.brand,x.model,x.app&&x.app!==x.brand?x.app:''].filter(Boolean).join(' · ');
+ g.append(el('small','MON ÉQUIPEMENT','eyebrow'),el('strong',label||'Aucun appareil renseigné'));
+ if(x.brand==='Garmin')g.append(el('p','Si ta synchronisation personnelle est déjà configurée, tes activités arrivent dans Road. Sinon, importe un fichier ou ajoute une séance.','muted'));
+ else if(x.brand==='COROS')g.append(el('p','Retrouve une activité dans COROS, exporte-la si le format FIT, GPX ou TCX est proposé, puis importe-la dans Road.','muted'));
+ else if(x.brand==='ICE-WATCH'||x.app==='Strava'||x.app==='Apple Santé')g.append(el('p','Ouvre ton application sportive pour retrouver les chiffres de ta séance. Importe un fichier compatible si disponible, sinon utilise la saisie manuelle.','muted'));
+ else g.append(el('p','Tu peux utiliser Road avec ou sans montre. Ajoute tes séances par fichier ou en recopiant leur résumé.','muted'));
+ const mode=el('small',x.brand==='Garmin'?'Synchronisation individuelle à vérifier':'Import ou saisie manuelle','device-mode');g.append(mode);
+
  const box=$('manualRecoveryList');box.replaceChildren();for(const r of rows.slice(0,30)){const a=el('article','','team-item');a.append(el('strong',r[0]+' · '+r[1]));const details=[['Sommeil',r[2],' h'],['FC repos',r[3],' bpm'],['VFC',r[4],' ms'],['Score',r[5],'/100'],['Pas',r[6],'']].filter(v=>v[1]!==''&&v[1]!=null).map(v=>v[0]+' : '+v[1]+v[2]);a.append(el('p',details.join(' · ')));const b=el('button','Modifier','textbtn');b.type='button';b.disabled=!ready||recoveryBusy;b.onclick=()=>{rf.elements.date.value=r[0];fillRecovery();rf.scrollIntoView({block:'start'})};a.append(b);box.append(a)}
 }
 df.addEventListener('input',()=>{profileDirty=true;profileStatus='Modifications à enregistrer.';render()});
-df.onsubmit=e=>{e.preventDefault();if(!priv?.ready)return;const x=Object.fromEntries(new FormData(df));if(!priv.setItem(key,JSON.stringify(x))){profileStatus='Enregistrement impossible.';render();return}profileDirty=false;profileStatus='Appareils enregistrés dans le carnet · synchronisation Google en cours.';render()};
+df.onsubmit=e=>{e.preventDefault();if(!priv?.ready)return;const x=Object.fromEntries(new FormData(df));if(!priv.setItem(key,JSON.stringify(x))){profileStatus='Enregistrement impossible.';render();return}profileDirty=false;profileStatus='Appareils enregistrés dans le carnet · synchronisation Google en cours.';render();$('deviceProfileEditor').open=false};
 function resetDates(){af.elements.date.max=rf.elements.date.max=today();af.elements.date.value=rf.elements.date.value=today();af.elements.provider.value=profile().brand||'Non précisée'}
 const num=v=>v===''||v===undefined?null:Number(v);
 af.onsubmit=async e=>{e.preventDefault();if(!priv?.ready||activityBusy)return;const x=Object.fromEntries(new FormData(af)),acct=priv.account,version=epoch;
