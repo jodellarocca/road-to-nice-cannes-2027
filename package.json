@@ -7,7 +7,8 @@
   },
   "scripts": {
     "start": "node server/server.mjs",
-    "test": "node --test server/*.test.mjs"
+    "test": "node --test server/*.test.mjs",
+    "prestart": "node server/ensure-pdf.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438"

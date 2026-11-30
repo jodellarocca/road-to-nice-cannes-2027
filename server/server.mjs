@@ -1,5 +1,6 @@
 import http from 'node:http';
 import {createRoadPush} from './push.mjs';
+import {pdfAssetsReady} from './pdf-assets.mjs';
 import {createTeam} from './team.mjs';
 import {createPlan} from './plan.mjs';
 import {createManualRecovery} from './manual-recovery.mjs';
@@ -135,7 +136,7 @@ const roadPlan=cfg?createPlan({cfg,google:carnetGoogle,json,body,accountId}):nul
 const roadManualRecovery=cfg?createManualRecovery({cfg,google:carnetGoogle,json,body,accountId}):null;
 const roadIdeas=cfg?createIdeas({cfg,raw:E.ROAD_ADMIN_EMAIL,google:carnetGoogle,json,body,accountId}):null;
 async function handler(req,res){headers(res);const u=new URL(req.url,'http://localhost');const path=u.pathname;
- if(path==='/health'){const page=await readFile(resolve(root,'index.html'),'utf8'),version=page.match(/Interface\s+(\d+(?:\.\d+)+)<\/footer>/)?.[1]||null;return json(res,200,{ok:true,configured:!!cfg,version});}
+ if(path==='/health'){const page=await readFile(resolve(root,'index.html'),'utf8'),version=page.match(/Interface\s+(\d+(?:\.\d+)+)<\/footer>/)?.[1]||null;return json(res,200,{ok:true,configured:!!cfg,version,pdfAvailable:pdfAssetsReady(root)});}
  if(path==='/runtime.js'&&req.method==='GET'){res.writeHead(200,{'Content-Type':types.js});return res.end('window.ROAD_MANAGED=true;');}
  if(path.startsWith('/api/')||path.startsWith('/auth/')){
   if(!cfg)return json(res,503,{error:'configuration required'});
