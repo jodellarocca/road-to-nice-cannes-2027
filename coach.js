@@ -130,4 +130,7 @@ function render(){
 }
 for(const [event,apply]of [['road:activities',e=>{acts=e.detail;okA=true}],['road:recovery',e=>{rec=e.detail;okR=true}],['road:plan-history',e=>{plan=e.detail;okP=true}],['road:history-error',()=>{acts=[];okA=false}],['road:recovery-error',()=>{rec=[];okR=false}],['road:history-clear',()=>{acts=[];rec=[];plan=[];okA=okR=okP=false;feeling='';feelingDay='';journal=cleanJournal({});journalNotice='';selectedRpe=''}]])document.addEventListener(event,e=>{apply(e);render()});
 document.addEventListener('road:private-state',()=>{journalNotice='';render();document.dispatchEvent(new Event('road:coach-journal'))});document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});render();
+function openFeedback(){const btn=document.querySelector('[data-go="univers"][data-section="uCoach"]');if(btn)btn.click();else location.hash='univers';requestAnimationFrame(()=>document.querySelector('.daily-journal-section')?.scrollIntoView({block:'start'}));}
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='road-open-feedback')openFeedback()});
+const feedbackUrl=new URL(location.href);if(feedbackUrl.searchParams.get('feedback')==='1'){feedbackUrl.searchParams.delete('feedback');history.replaceState(null,'',feedbackUrl.href);openFeedback();}
 })();

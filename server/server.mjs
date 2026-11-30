@@ -146,6 +146,7 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   }
   if(path==='/auth/logout'&&req.method==='POST'&&req.headers.origin===cfg.origin){res.setHeader('Set-Cookie',cookie(sessionCookie,'',0));return json(res,200,{ok:true});}
   if(path==='/api/push/daily')return roadPush.daily(req,res);
+  if(path==='/api/push/feedback')return roadPush.feedback(req,res);
   const p=session(req);if(!p)return json(res,401,{error:'authentication required'});
   if(path.startsWith('/api/push/'))return roadPush.handle(req,res,p,path);
   if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp,account:accountId(p)});

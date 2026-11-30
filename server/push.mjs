@@ -7,10 +7,27 @@ export function validSubscription(s){try{if(!s||typeof s.endpoint!=='string'||s.
 export function vapidFromSecret(secret){const ec=createECDH('prime256v1');for(let i=0;;i++){try{ec.setPrivateKey(createHmac('sha256',secret).update('road-webpush-vapid-v1:'+i).digest());break}catch{if(i>20)throw Error('key derivation')}}const pub=ec.getPublicKey(),d=ec.getPrivateKey();return {publicKey:b64(pub),privateKey:createPrivateKey({format:'jwk',key:{kty:'EC',crv:'P-256',x:b64(pub.subarray(1,33)),y:b64(pub.subarray(33,65)),d:b64(d)}})}}
 export function encryptedMessage(s,payload){const ua=Buffer.from(s.keys.p256dh,'base64url'),auth=Buffer.from(s.keys.auth,'base64url'),ec=createECDH('prime256v1');ec.generateKeys();const pub=ec.getPublicKey(),shared=ec.computeSecret(ua),salt=randomBytes(16),info=Buffer.concat([Buffer.from('WebPush: info\0'),ua,pub]),ikm=Buffer.from(hkdfSync('sha256',shared,auth,info,32)),cek=Buffer.from(hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: aes128gcm\0'),16)),nonce=Buffer.from(hkdfSync('sha256',ikm,salt,Buffer.from('Content-Encoding: nonce\0'),12)),c=createCipheriv('aes-128-gcm',cek,nonce),plain=Buffer.concat([Buffer.from(payload),Buffer.from([2])]),data=Buffer.concat([c.update(plain),c.final(),c.getAuthTag()]),r=Buffer.alloc(5);r.writeUInt32BE(4096,0);r[4]=pub.length;return Buffer.concat([salt,r,pub,data])}
 function authorization(v,endpoint,subject){const aud=new URL(endpoint).origin,j=b64(JSON.stringify({typ:'JWT',alg:'ES256'}))+'.'+b64(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+3600,sub:subject}));return 'vapid t='+j+'.'+b64(sign('sha256',Buffer.from(j),{key:v.privateKey,dsaEncoding:'ieee-p1363'}))+', k='+v.publicKey}
-async function send(v,s,subject,kind='daily'){const r=await fetch(s.endpoint,{method:'POST',redirect:'error',headers:{Authorization:authorization(v,s.endpoint,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'1800',Urgency:'normal'},body:encryptedMessage(s,JSON.stringify({type:kind==='test'?'test':'daily'})),signal:AbortSignal.timeout(15000)});return r.status}
+async function send(v,s,subject,kind='daily'){const r=await fetch(s.endpoint,{method:'POST',redirect:'error',headers:{Authorization:authorization(v,s.endpoint,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'1800',Urgency:'normal'},body:encryptedMessage(s,JSON.stringify({type:['test','feedback'].includes(kind)?kind:'daily'})),signal:AbortSignal.timeout(15000)});return r.status}
 const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
 const days=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/86400000);
 export function shouldNotify({today,plan,carnet,reports,lastCoach}){const p=carnet?.notifications?.prefs||{},goals=Array.isArray(carnet?.state?.goals)?carnet.state.goals:[];const training=p.training!==false&&plan.some(r=>r[0]===today&&r[4]!==true&&!/repos|rest/i.test(String(r[1]||'')));const dates=goals.filter(g=>g&&g.done!==true).map(g=>g.date);const race=carnet?.prefs?.race;if(race&&!dates.includes(race))dates.push(race);const raceAlert=p.races!==false&&dates.some(d=>[30,7,1,0].includes(days(d,today)));let coach='';if(p.coach!==false){const recent=reports.filter(r=>typeof r[0]==='string'&&days(today,r[0])>=0&&days(today,r[0])<=2).sort((a,b)=>String(b[0]).localeCompare(String(a[0])))[0];if(recent){const k=h(JSON.stringify(recent.slice(0,7)));if(k!==lastCoach)coach=k}}return {send:training||raceAlert||!!coach,coach}}
+
+export function feedbackCandidates({today,activities=[],plan=[],carnet={}}){
+ if(carnet?.notifications?.prefs?.feedback===false)return [];
+ const yesterday=new Date(Date.parse(today+'T12:00:00Z')-86400000).toISOString().slice(0,10),inWindow=d=>d===today||d===yesterday;
+ const rpe=carnet?.coachJournal?.rpe||{},has=id=>Number.isInteger(rpe[id]?.r)&&rpe[id].r>=0&&rpe[id].r<=10;
+ const unique=[...new Map(activities.filter(r=>r[0]&&inWindow(r[1])&&String(r[2]||'').trim()&&!/^(rest|repos)$/i.test(String(r[2]))).map(r=>[String(r[0]),r])).values()];
+ const byDate=d=>unique.filter(r=>r[1]===d);
+ const out=[];
+ for(const a of unique){const id='activity:'+a[0],date=a[1];if(has(id)||(byDate(date).length===1&&has('plan:'+date)))continue;out.push({id,date,alias:byDate(date).length===1?'plan:'+date:''})}
+ for(const r of plan){const date=r[0];if(!inWindow(date)||r[4]!==true||!String(r[1]||'').trim()||/repos|rest/i.test(String(r[1]))||byDate(date).length||has('plan:'+date))continue;
+  const d=carnet?.coachJournal?.decisions?.[date];if(d?.status==='accepted'&&d.kind==='rest'&&d.signature===JSON.stringify([r[1]||'',r[2]||'',r[3]||'']))continue;
+  out.push({id:'plan:'+date,date,alias:''});
+ }
+ return [...new Map(out.map(x=>[x.id,x])).values()];
+}
+export function pendingFeedback(candidates,ledger){const seen=new Set(ledger.map(x=>x[1]));return candidates.filter(x=>!seen.has(h(x.id))&&(!x.alias||!seen.has(h(x.alias))))}
+
 export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cronToken}){
  const vapid=vapidFromSecret(cfg.secret),queues=new Map(),cronReady=typeof cronToken==='string'&&Buffer.byteLength(cronToken)>=32;
  async function locked(sheet,fn){const previous=queues.get(sheet)||Promise.resolve(),job=previous.catch(()=>{}).then(fn);queues.set(sheet,job);try{return await job}finally{if(queues.get(sheet)===job)queues.delete(sheet)}}
@@ -69,5 +86,57 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
   }finally{running=false}
  }
 
- return {handle,daily};
+
+ const feedbackTab='Rappels ressenti',feedbackHeaders=['ID appareil','Empreintes JSON','Modifié UTC'];
+ async function feedbackTable(sheet){
+  const m=await google(sheet,'?fields=sheets(properties(sheetId,title))');
+  if(!m.sheets?.some(x=>x.properties?.title===feedbackTab)){
+   const used=new Set((m.sheets||[]).map(x=>x.properties?.sheetId));let id=20271113;while(used.has(id))id++;
+   await google(sheet,':batchUpdate',{requests:[{addSheet:{properties:{sheetId:id,title:feedbackTab,gridProperties:{rowCount:1000,columnCount:3,frozenRowCount:1},hidden:true}}},{updateCells:{start:{sheetId:id,rowIndex:0,columnIndex:0},rows:[{values:feedbackHeaders.map(stringValue=>({userEnteredValue:{stringValue}}))}],fields:'userEnteredValue'}}]});
+  }
+  const v=(await google(sheet,'/values/'+encode("'Rappels ressenti'!A1:C")+'?valueRenderOption=UNFORMATTED_VALUE')).values;
+  if(JSON.stringify(v?.[0])!==JSON.stringify(feedbackHeaders))throw Error('feedback schema');return v;
+ }
+ async function writeFeedback(sheet,table,id,entries){
+  const row=[id,JSON.stringify(entries),new Date().toISOString()],index=table.findIndex((r,i)=>i>0&&r[0]===id);
+  if(index>0){const range="'Rappels ressenti'!A"+(index+1)+":C"+(index+1),r=await google(sheet,'/values:batchUpdate',{valueInputOption:'RAW',data:[{range,values:[row]}]});if(r.totalUpdatedRows!==1)throw Error('ledger write')}
+  else{const r=await google(sheet,'/values/'+encode("'Rappels ressenti'!A:C")+':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',{values:[row]});if(r.updates?.updatedRows!==1)throw Error('ledger append')}
+ }
+ async function feedback(req,res){
+  const supplied=String(req.headers.authorization||''),expected='Bearer '+cronToken;
+  if(!cronReady||req.method!=='POST'||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return json(res,403,{error:'denied'});
+  if(running)return json(res,409,{error:'running'});
+  running=true;let accepted=0,failed=0;const diagnostics={};const fail=key=>{failed++;diagnostics[key]=(diagnostics[key]||0)+1};
+  try{
+   const today=localDate(),hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
+   if(hour<7||hour>23)return json(res,200,{ok:true,accepted,failed,diagnostics});
+   for(const sheet of new Set(cfg.accounts.values())){
+    let stage='subscription_table';
+    try{await locked(sheet,async()=>{
+     if(await tab(sheet)===null)return;
+     stage='subscription_rows';const v=await rows(sheet),active=v.map((r,i)=>({r:normalized(r),i:i+1})).filter(({r,i})=>i>1&&r[2]===true&&decode(r));
+     if(!active.length)return;
+     const get=range=>google(sheet,'/values/'+encode(range)+'?valueRenderOption=UNFORMATTED_VALUE');
+     stage='read_carnet';const b=await get("'Sauvegardes application'!A1:D"),last=latestCarnet(b.values),carnet=last.raw?JSON.parse(last.raw):{};
+     if(carnet?.notifications?.prefs?.feedback===false)return;
+     stage='read_activities';const a=await get("'Historique Garmin'!A1:K");
+     stage='read_planning';const pl=await get('Planning!A1:G');
+     if(a.values?.[0]?.[0]!=='ID activité'||a.values?.[0]?.[4]!=='Appareil'||pl.values?.[0]?.[0]!=='Date (AAAA-MM-JJ)'||pl.values?.[0]?.[4]!=='Fait')throw Error('source schema');
+     const candidates=feedbackCandidates({today,activities:a.values.slice(1),plan:pl.values.slice(1),carnet});if(!candidates.length)return;
+     stage='feedback_ledger';const table=await feedbackTable(sheet);
+     for(const {r,i}of active){
+      const raw=table.find((x,j)=>j>0&&x[0]===r[0])?.[1];let ledger=[];
+      if(raw){const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw Error('invalid ledger');ledger=parsed.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&days(today,x[0])>=0&&days(today,x[0])<=1&&typeof x[1]==='string'&&/^[a-f0-9]{64}$/.test(x[1]))}
+      const pending=pendingFeedback(candidates,ledger);if(!pending.length)continue;
+      stage='save_feedback';const next=[...ledger,...pending.map(x=>[x.date,h(x.id)])];await writeFeedback(sheet,table,r[0],next);
+      stage='send_feedback';
+      try{const code=await send(vapid,decode(r),cfg.origin,'feedback');if(code>=200&&code<300)accepted++;else{fail('feedback_http_'+code);if(code===404||code===410){r[1]='';r[2]=false;await set(sheet,i,r)}}}catch{fail('feedback_transport')}
+     }
+    })}catch{fail(stage)}
+   }
+   return json(res,200,{ok:failed===0,accepted,failed,diagnostics});
+  }finally{running=false}
+ }
+
+ return {handle,daily,feedback};
 }
