@@ -61,5 +61,34 @@ function generateNext(profile,start,existing,review,confirmed,now){
  if(result.error)return result;
  return {...result,note:'Semaine de continuité en endurance facile. Plafond de référence : '+limit+' min, issu du plus faible volume déclaré ou observé sur deux semaines complètes'+(review.caution?' avec une réduction liée au ressenti.':'.')+' Aucun objectif de vitesse ni progression automatique. Les autres sports restent à prendre en compte, et aucune séance existante n’est remplacée.',reference:limit};
 }
-root.ROAD_PROFILE={cleanProfile,generate,trainingReview,generateNext,shift,targets};
+
+function coachReview({activities=[],planning=[],journal={},profile={},goals=[],now,coverage=false}){
+ if(!date(now))return {error:'Date invalide.'};
+ const p=cleanProfile(profile),past=shift(now,-14),future=shift(now,7),unique=[...new Map(activities.filter(a=>a&&a.id&&date(a.date)&&a.date>=past&&a.date<now).map(a=>[String(a.id),a])).values()];
+ const rows=planning.filter(r=>r&&date(r.date)),counts=new Map();for(const r of rows)counts.set(r.date,(counts.get(r.date)||0)+1);
+ const rpe=a=>{const direct=journal?.rpe?.['activity:'+a.id]?.r;return Number.isInteger(direct)&&direct>=0&&direct<=10?direct:null};
+ const relevant=unique.filter(a=>a.sport==='RUNNING'&&finite(a.seconds)&&finite(a.km)&&+a.km>=3&&+a.seconds>=1200&&rpe(a)!==null&&rpe(a)>=2&&rpe(a)<=4&&+a.seconds/+a.km>=120&&+a.seconds/+a.km<=1200);
+ const distinct=[...new Set(relevant.map(a=>a.date))];
+ // Each day contributes equally, not one observation per repeated file.
+ const median=xs=>{const sorted=xs.slice().sort((a,b)=>a-b),i=Math.floor(sorted.length/2);return sorted.length%2?sorted[i]:(sorted[i-1]+sorted[i])/2};
+ const daily=distinct.map(d=>median(relevant.filter(a=>a.date===d).map(a=>+a.seconds/+a.km)));
+ const easy=distinct.length>=3?{median:Math.round(median(daily)),low:Math.round(Math.min(...daily)),high:Math.round(Math.max(...daily)),days:distinct.length}:null;
+ const pending=rows.filter(r=>r.date>=shift(now,-7)&&r.date<now&&r.type&&r.type!=='Repos'&&!r.done).sort((a,b)=>b.date.localeCompare(a.date)).map(r=>({date:r.date,title:r.title,activity:unique.some(a=>a.date===r.date)}));
+ const races=[...rows.filter(r=>r.type==='Course officielle'&&r.date>=now).map(r=>({date:r.date,name:r.title||'Compétition'})),...goals.filter(g=>g&&!g.done&&date(g.date)&&g.date>=now).map(g=>({date:g.date,name:String(g.name||'Objectif')})),...(p.date&&p.date>=now?[{date:p.date,name:p.target||'Objectif du profil'}]:[])].sort((a,b)=>a.date.localeCompare(b.date));
+ const nextRace=races[0]||null,review=trainingReview(unique,journal,now,true),todayFeeling=journal?.days?.[now]?.f||'',fatigue=review.caution;
+ const reasons=[];let entry=null;
+ if(p.mode==='self')reasons.push('Mode autonome : aucune modification proposée.');
+ else if(!coverage)reasons.push('Confirme que les activités et les autres sports récents sont renseignés.');
+ else if(nextRace&&nextRace.date<=shift(now,14))reasons.push('Objectif proche : pas de modification automatique. Prépare une stratégie individuelle avec ton coach.');
+ else if(!fatigue)reasons.push('Aucun signal subjectif suffisant pour proposer un allègement. Ne change pas les allures sur la seule base de ce bilan.');
+ else{
+  // Do not infer the original load from ambiguous free-form instructions.
+  const upcoming=rows.filter(r=>r.date>now&&r.date<=future&&counts.get(r.date)===1&&!r.done&&r.type==='Soutenu').sort((a,b)=>a.date.localeCompare(b.date));
+  const candidate=upcoming[0];
+  if(candidate){entry={date:candidate.date,type:'Repos',title:'Récupération · séance soutenue reportée sans rattrapage',detail:'Journée sans séance soutenue. Reprends le programme prévu ensuite après réévaluation de tes sensations. Ne reporte pas automatiquement cette charge sur un autre jour.',base:[String(candidate.type),String(candidate.title??''),String(candidate.detail??'')],reason:'Fatigue déclarée ou efforts élevés répétés. Retirer une séance soutenue évite d’ajouter une charge inconnue ; aucun autre entraînement n’est déplacé.'};}
+  else reasons.push('Aucune séance soutenue non réalisée à alléger dans les sept prochains jours. Conserve les autres sports et réévalue ton ressenti.');
+ }
+ return {easy,easyDays:distinct.length,pending,nextRace,review,fatigue,todayFeeling,reasons,entry};
+}
+root.ROAD_PROFILE={coachReview,cleanProfile,generate,trainingReview,generateNext,shift,targets};
 })(globalThis);
