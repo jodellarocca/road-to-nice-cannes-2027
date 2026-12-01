@@ -12,8 +12,11 @@ function authorization(v,endpoint,subject){const aud=new URL(endpoint).origin,j=
 export function validRelease(v){return typeof v==='string'&&/^\d{1,4}(?:\.\d{1,4}){1,3}$/.test(v)}
 export function releasePending(current,last){if(!validRelease(current))return false;if(!validRelease(last))return true;const a=current.split('.').map(Number),b=last.split('.').map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return d>0}return false}
 export function shouldRelease({version,last,carnet}){return carnet?.notifications?.prefs?.updates!==false&&releasePending(version,last)}
-async function send(v,s,subject,kind='daily',version=''){const r=await fetch(s.endpoint,{method:'POST',redirect:'error',headers:{Authorization:authorization(v,s.endpoint,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:kind==='release'?'86400':'1800',Urgency:'normal'},body:encryptedMessage(s,JSON.stringify(kind==='release'&&validRelease(version)?{type:'release',version}:{type:['test','feedback'].includes(kind)?kind:'daily'})),signal:AbortSignal.timeout(15000)});return r.status}
-const localDate=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+async function send(v,s,subject,kind='daily',version='',day=''){const r=await fetch(s.endpoint,{method:'POST',redirect:'error',headers:{Authorization:authorization(v,s.endpoint,subject),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:kind==='release'?'86400':kind==='daily'?'7200':'1800',Urgency:'normal',...(kind==='daily'&&/^\d{4}-\d{2}-\d{2}$/.test(day)?{Topic:'road-daily-'+day.replaceAll('-','')}: {})},body:encryptedMessage(s,JSON.stringify(kind==='release'&&validRelease(version)?{type:'release',version}:{type:['test','feedback'].includes(kind)?kind:'daily',...(kind==='daily'&&/^\d{4}-\d{2}-\d{2}$/.test(day)?{day}:{})})),signal:AbortSignal.timeout(15000)});return r.status}
+const localDate=(now=new Date())=>now.toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+export function morningWindow(now){const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',hourCycle:'h23'}).format(now));return h>=7&&h<=10}
+export async function attemptDelivery({deliver,record,expire}){let code;try{code=await deliver()}catch{return {accepted:false,error:'transport'}}if(code>=200&&code<300){try{await record();return {accepted:true,error:null}}catch{return {accepted:true,error:'ledger_write'}}}if(code===404||code===410){try{await expire()}catch{return {accepted:false,error:'expire_write'}}}return {accepted:false,error:'http_'+code}}
+
 const days=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/86400000);
 export function shouldNotify({today,plan,carnet,reports,lastCoach}){const p=carnet?.notifications?.prefs||{},goals=Array.isArray(carnet?.state?.goals)?carnet.state.goals:[];const training=p.training!==false&&plan.some(r=>r[0]===today&&r[4]!==true&&!/repos|rest/i.test(String(r[1]||'')));const dates=goals.filter(g=>g&&g.done!==true).map(g=>g.date);const race=carnet?.prefs?.race;if(race&&!dates.includes(race))dates.push(race);const raceAlert=p.races!==false&&dates.some(d=>[30,7,1,0].includes(days(d,today)));let coach='';if(p.coach!==false){const recent=reports.filter(r=>typeof r[0]==='string'&&days(today,r[0])>=0&&days(today,r[0])<=2).sort((a,b)=>String(b[0]).localeCompare(String(a[0])))[0];if(recent){const k=h(JSON.stringify(recent.slice(0,7)));if(k!==lastCoach)coach=k}}return {send:training||raceAlert||!!coach,coach}}
 
@@ -33,7 +36,7 @@ export function feedbackCandidates({today,activities=[],plan=[],carnet={}}){
 }
 export function pendingFeedback(candidates,ledger){const seen=new Set(ledger.map(x=>x[1]));return candidates.filter(x=>!seen.has(h(x.id))&&(!x.alias||!seen.has(h(x.alias))))}
 
-export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cronToken,teamRaw,releaseVersion=async()=>''}){
+export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cronToken,teamRaw,releaseVersion=async()=>'',clock=()=>new Date(),sender=send}){
  const group=configuredTeam(teamRaw,cfg.accounts,cfg.secret),{sharedView,filterResponses,teamReminderEvents}=globalThis.ROAD_TEAM_CORE;
  const vapid=vapidFromSecret(cfg.secret),queues=new Map(),cronReady=typeof cronToken==='string'&&Buffer.byteLength(cronToken)>=32;
  async function locked(sheet,fn){const previous=queues.get(sheet)||Promise.resolve(),job=previous.catch(()=>{}).then(fn);queues.set(sheet,job);try{return await job}finally{if(queues.get(sheet)===job)queues.delete(sheet)}}
@@ -46,7 +49,7 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
  function normalized(row){return Array.from({length:7},(_,i)=>row[i]??'')}
  async function handle(req,res,p,path){if(req.headers['x-road-account']!==accountId(p))return json(res,409,{error:'account changed'});if(path==='/api/push/config'&&req.method==='GET')return json(res,200,{publicKey:vapid.publicKey,schedulerConfigured:cronReady});if(req.method!=='POST'||req.headers.origin!==cfg.origin||!String(req.headers['content-type']||'').startsWith('application/json'))return json(res,403,{error:'write denied'});const x=await body(req),s=x.subscription;if(!validSubscription(s))return json(res,400,{error:'invalid subscription'});const sheet=cfg.accounts.get(p.email),id=deviceId(s.endpoint);
  return locked(sheet,async()=>{const exists=await tab(sheet,path==='/api/push/subscribe');if(exists===null)return json(res,200,{ok:true,active:false});const v=await rows(sheet),index=v.findIndex((r,i)=>i>0&&r[0]===id),old=index>0?normalized(v[index]):null,stamp=new Date().toISOString();
- if(path==='/api/push/status'){if(old?.[2]===true&&x.version)await noteInstalled(sheet,id,x.version).catch(()=>{});return json(res,200,{ok:true,active:old?.[2]===true,schedulerConfigured:cronReady})}
+ if(path==='/api/push/status'){if(old?.[2]===true&&x.version)await noteInstalled(sheet,id,x.version).catch(()=>{});return json(res,200,{ok:true,active:old?.[2]===true,schedulerConfigured:cronReady,lastReminder:old?.[3]||null,lastTest:old?.[4]||null})}
  if(path==='/api/push/subscribe'){if(!old&&v.slice(1).filter(r=>r[2]===true).length>=8)return json(res,409,{error:'device limit'});const row=[id,JSON.stringify({endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}}),true,old?.[3]||'',old?.[4]||'',stamp,old?.[6]||''];if(old)await set(sheet,index+1,row);else await add(sheet,row);const actual=(await rows(sheet)).find(r=>r[0]===id);if(!actual||actual[2]!==true||actual[1]!==row[1])throw Error('subscribe readback');if(x.version)await noteInstalled(sheet,id,x.version).catch(()=>{});return json(res,200,{ok:true,active:true,schedulerConfigured:cronReady})}
  if(path==='/api/push/unsubscribe'){if(old){old[1]='';old[2]=false;old[5]=stamp;await set(sheet,index+1,old)}return json(res,200,{ok:true,active:false})}
  if(path==='/api/push/test'){if(!old||old[2]!==true||!decode(old))return json(res,409,{error:'not subscribed'});if(Date.parse(old[4])>Date.now()-60000)return json(res,429,{error:'test cooldown'});old[4]=stamp;old[5]=stamp;await set(sheet,index+1,old);const code=await send(vapid,decode(old),cfg.origin,'test');if(code===404||code===410){old[1]='';old[2]=false;await set(sheet,index+1,old);return json(res,410,{error:'subscription expired'})}return json(res,code>=200&&code<300?200:502,{ok:code>=200&&code<300,accepted:code>=200&&code<300})}
@@ -59,7 +62,8 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
   running=true;let accepted=0,failed=0;const diagnostics={};
   const fail=stage=>{failed++;diagnostics[stage]=(diagnostics[stage]||0)+1};
   try{
-   const today=localDate(),tomorrow=new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10),cache=new Map();
+   const now=clock();if(!morningWindow(now))return json(res,200,{ok:true,accepted,failed,diagnostics:{outside_morning:1}});
+   const today=localDate(now),tomorrow=new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10),cache=new Map();
    async function teamSnapshot(email){if(cache.has(email))return cache.get(email);const promise=(async()=>{const b=await google(cfg.accounts.get(email),'/values/'+encode("'Sauvegardes application'!A1:D")+'?valueRenderOption=UNFORMATTED_VALUE'),last=latestCarnet(b.values);return sharedView(last.raw?JSON.parse(last.raw):{},group.id,accountId({email}))})();cache.set(email,promise);return promise}
    for(const [email,sheet] of cfg.accounts){
     let stage='subscription_table';
@@ -80,14 +84,9 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
       const result=shouldNotify({today,plan:(p.values||[]).slice(1),carnet,reports:(c.values||[]).slice(1),lastCoach:r[6]});
       if(!result.send&&!teamAlert)continue;
       const sub=decode(r);
-      r[3]=today;r[5]=new Date().toISOString();if(result.coach)r[6]=result.coach;
-      stage='save_reminder';
-      await set(sheet,i,r);
-      try{
-       const code=await send(vapid,sub,cfg.origin);
-       if(code>=200&&code<300)accepted++;
-       else{fail('push_http_'+code);if(code===404||code===410){r[1]='';r[2]=false;await set(sheet,i,r)}}
-      }catch{fail('push_transport')}
+      stage='send_reminder';
+      const outcome=await attemptDelivery({deliver:()=>sender(vapid,sub,cfg.origin,'daily','',today),record:()=>{const next=r.slice();next[3]=today;next[5]=clock().toISOString();if(result.coach)next[6]=result.coach;return set(sheet,i,next)},expire:()=>{const next=r.slice();next[1]='';next[2]=false;next[5]=clock().toISOString();return set(sheet,i,next)}});
+      if(outcome.accepted)accepted++;if(outcome.error)fail('push_'+outcome.error);
      }
     })}catch(e){const known=['read_planning','read_carnet','read_coach'];fail(known.includes(e.message)?e.message:stage)}
    }
@@ -137,9 +136,9 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
       const raw=table.find((x,j)=>j>0&&x[0]===r[0])?.[1];let ledger=[];
       if(raw){const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw Error('invalid ledger');ledger=parsed.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&days(today,x[0])>=0&&days(today,x[0])<=1&&typeof x[1]==='string'&&/^[a-f0-9]{64}$/.test(x[1]))}
       const pending=pendingFeedback(candidates,ledger);if(!pending.length)continue;
-      stage='save_feedback';const next=[...ledger,...pending.map(x=>[x.date,h(x.id)])];await writeFeedback(sheet,table,r[0],next);
-      stage='send_feedback';
-      try{const code=await send(vapid,decode(r),cfg.origin,'feedback');if(code>=200&&code<300)accepted++;else{fail('feedback_http_'+code);if(code===404||code===410){r[1]='';r[2]=false;await set(sheet,i,r)}}}catch{fail('feedback_transport')}
+      stage='send_feedback';const next=[...ledger,...pending.map(x=>[x.date,h(x.id)])];
+      const outcome=await attemptDelivery({deliver:()=>sender(vapid,decode(r),cfg.origin,'feedback'),record:()=>writeFeedback(sheet,table,r[0],next),expire:()=>{const n=r.slice();n[1]='';n[2]=false;return set(sheet,i,n)}});
+      if(outcome.accepted)accepted++;if(outcome.error)fail('feedback_'+outcome.error);
      }
     })}catch{fail(stage)}
    }
@@ -184,8 +183,7 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
      stage='release_ledger';const table=await releaseTable(sheet);
      for(const {r,i}of active){
       const last=table.find((x,j)=>j>0&&x[0]===r[0])?.[1];if(!shouldRelease({version,last,carnet})){skipped++;continue}
-      stage='save_release';if(!await markRelease(sheet,table,r[0],version)){skipped++;continue}
-      stage='send_release';try{const code=await send(vapid,decode(r),cfg.origin,'release',version);if(code>=200&&code<300)accepted++;else{fail('release_http_'+code);if(code===404||code===410){r[1]='';r[2]=false;await set(sheet,i,r)}}}catch{fail('release_transport')}
+      stage='send_release';const outcome=await attemptDelivery({deliver:()=>sender(vapid,decode(r),cfg.origin,'release',version),record:()=>markRelease(sheet,table,r[0],version),expire:()=>{const n=r.slice();n[1]='';n[2]=false;return set(sheet,i,n)}});if(outcome.accepted)accepted++;if(outcome.error)fail('release_'+outcome.error);
      }
     })}catch{fail(stage)}
    }
