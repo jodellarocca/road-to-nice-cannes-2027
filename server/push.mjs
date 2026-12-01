@@ -68,10 +68,10 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
    for(const [email,sheet] of cfg.accounts){
     let stage='subscription_table';
     try{await locked(sheet,async()=>{
-     if(await tab(sheet)===null)return;
+     if(await tab(sheet)===null){diagnostics.no_device_table=(diagnostics.no_device_table||0)+1;return;}
      stage='subscription_rows';
      const v=await rows(sheet),active=v.map((r,i)=>({r:normalized(r),i:i+1})).filter(({r,i})=>i>1&&r[2]===true&&r[3]!==today&&decode(r));
-     if(!active.length)return;
+     if(!active.length){diagnostics.no_pending_device=(diagnostics.no_pending_device||0)+1;return;}
      const get=async(range,label)=>{try{return await google(sheet,'/values/'+encode(range)+'?valueRenderOption=UNFORMATTED_VALUE')}catch{throw Error(label)}};
      stage='read_reminder_sources';
      const [p,b,c]=await Promise.all([get('Planning!A1:G','read_planning'),get("'Sauvegardes application'!A1:D",'read_carnet'),get("'Bilans coach'!A1:G",'read_coach')]);
@@ -82,7 +82,7 @@ export function createRoadPush({cfg,google,latestCarnet,json,body,accountId,cron
      for(const {r,i}of active){
       stage='evaluate_reminder';
       const result=shouldNotify({today,plan:(p.values||[]).slice(1),carnet,reports:(c.values||[]).slice(1),lastCoach:r[6]});
-      if(!result.send&&!teamAlert)continue;
+      if(!result.send&&!teamAlert){diagnostics.no_reminder_due=(diagnostics.no_reminder_due||0)+1;continue;}
       const sub=decode(r);
       stage='send_reminder';
       const outcome=await attemptDelivery({deliver:()=>sender(vapid,sub,cfg.origin,'daily','',today),record:()=>{const next=r.slice();next[3]=today;next[5]=clock().toISOString();if(result.coach)next[6]=result.coach;return set(sheet,i,next)},expire:()=>{const next=r.slice();next[1]='';next[2]=false;next[5]=clock().toISOString();return set(sheet,i,next)}});
