@@ -170,7 +170,7 @@ async function handler(req,res){headers(res);const u=new URL(req.url,'http://loc
   if(path==='/api/supporter/encourage')return await supporterCheers.handle(req,res,p);
   if(role(p.email)!=='athlete')return json(res,403,{error:'athlete access denied'});
   if(path.startsWith('/api/push/'))return roadPush.handle(req,res,p,path);
-  if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp,account:accountId(p)});
+  if(path==='/api/session'&&req.method==='GET')return json(res,200,{authenticated:true,expiresAt:p.exp,account:accountId(p),email:p.email});
   if(path==='/api/carnet')return await carnet(req,res,p);
   if(path==='/api/team')return await roadTeam(req,res,p);
   if(path==='/api/plan')return await roadPlan(req,res,p);

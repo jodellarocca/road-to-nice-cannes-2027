@@ -52,3 +52,6 @@ Cinq compositions : classique, immersive, éditoriale, storytelling et fond tran
 
 ## Éditeur photo (7.6)
 Éditeur plein écran à aperçu fixe et contrôles défilants, glisser directement sur la photo (un doigt/souris), format et réinitialisation accessibles. Les curseurs restent disponibles en mode manuel. Voile 0–90 %, 25 % par défaut avec dégradé local de lisibilité ; adoucissement réel par flou séparable, pas de mosaïque. Le canvas d’aperçu est effacé à la fermeture ou au verrouillage, sans téléversement. Les exports existants restent identiques en dimensions et en données.
+
+## État des connexions (7.7)
+La session Google vérifiée affiche le compte authentifié uniquement dans son espace privé, distingue session et lecture du planning, masque le bouton de connexion lorsqu’il est connecté et propose une actualisation sans OAuth supplémentaire. Une lecture d’activité confirmée n’est jamais présentée comme une liaison directe à une montre. COROS MCP officiel (https://support.coros.com/hc/fr/articles/53181619102996-D%C3%A9velopper-sur-COROS-MCP) : OAuth individuel, interrogation, pas de webhook. ICE-WATCH vers Apple Santé : HealthKit nécessite une application native autorisée, pas d’accès direct PWA. Aucun connecteur automatique supplémentaire n’est activé dans cette version ; aucun changement Garmin ni des consentements équipe/supporter.
