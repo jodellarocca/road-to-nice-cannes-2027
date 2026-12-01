@@ -5,7 +5,7 @@ const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinit
 const reactionTypes=['bravo','force','ensemble'];
 const sports=['Course à pied','Natation','Vélo','Renforcement','Marche','Football','Trail','Autre'];
 function cleanTeam(x){
- const z={enabled:x?.enabled===true,supporterGroup:typeof x?.supporterGroup==='string'&&/^[a-f0-9]{64}$/.test(x.supporterGroup)?x.supporterGroup:'',group:typeof x?.group==='string'&&/^[a-f0-9]{64}$/.test(x.group)?x.group:'',name:text(x?.name,45),events:[],goals:[],responses:[],posts:[],challenges:[],reactions:[],comments:[]};
+ const z={enabled:x?.enabled===true,supporterCheersEnabled:x?.supporterCheersEnabled===true,supporterGroup:typeof x?.supporterGroup==='string'&&/^[a-f0-9]{64}$/.test(x.supporterGroup)?x.supporterGroup:'',group:typeof x?.group==='string'&&/^[a-f0-9]{64}$/.test(x.group)?x.group:'',name:text(x?.name,45),events:[],goals:[],responses:[],posts:[],challenges:[],reactions:[],comments:[]};
  const seen=new Set();
  for(const a of Array.isArray(x?.events)?x.events.slice(0,60):[]){
   if(!a||typeof a.id!=='string'||!/^[-a-zA-Z0-9]{1,70}$/.test(a.id)||seen.has(a.id)||!date(a.date)||!sports.includes(a.sport)||!text(a.title,90))continue;
