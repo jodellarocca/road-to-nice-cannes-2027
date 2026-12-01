@@ -71,3 +71,6 @@ Système de styles commun aux champs, zones de texte, sélecteurs natifs, fichie
 
 ### 7.9.1 — Choix réellement illustrés
 Pictogrammes SVG intégrés aux cartes courtes (aucun service d’images externe), quatre visages du ressenti, repères de sensations musculaires, RPE avec valeur visible et bandes d’intensité, quatre colonnes sur petits écrans pour garder des cibles tactiles. Notes de séance avec aide de saisie. Valeurs, événements, consentements et mécanismes de sauvegarde inchangés. Tests navigateur sur DOM réel et dimensions ; pas une validation physique iPhone.
+
+### 7.9.2 — État du coach ChatGPT
+Le coach local ROAD, la lecture du planning et la récupération du lien individuel ont des états distincts. L’autorisation Google Drive du ChatGPT personnel demeure externe et non vérifiable par ROAD. Le lien n’est pas une preuve de connexion : le test copiable demande une lecture réelle du planning sans modification. Les liens sont effacés en cas de réponse non confirmée ou de verrouillage du compte. Aucun jeton ChatGPT, partage automatique, changement de modèle de données ou de programme.

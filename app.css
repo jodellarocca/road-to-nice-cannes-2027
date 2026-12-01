@@ -201,3 +201,5 @@ html[data-theme=dark]{--field:#0f1b30;--field-line:#61738e;--choice-bg:#253c60;-
 #dayNotes textarea{min-height:144px;line-height:1.6;background:var(--field);border-radius:14px;padding:14px}
 #dayNotes .road-note-help{margin:0 0 9px;color:var(--muted);font-size:13px}
 @media(max-width:480px){.road-rpe-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.ai-connection-card{margin:10px 0}.ai-connection-card small{line-height:1.55}.ai-connection-card .textbtn{text-align:left;min-height:44px}.ai-coach-test-actions{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}.ai-coach-test-actions .textbtn,.road-external-link{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:650;font-size:14px}.ai-coach-test-actions .textbtn:disabled{opacity:.55}
