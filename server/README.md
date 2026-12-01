@@ -55,3 +55,6 @@ Cinq compositions : classique, immersive, éditoriale, storytelling et fond tran
 
 ## État des connexions (7.7)
 La session Google vérifiée affiche le compte authentifié uniquement dans son espace privé, distingue session et lecture du planning, masque le bouton de connexion lorsqu’il est connecté et propose une actualisation sans OAuth supplémentaire. Une lecture d’activité confirmée n’est jamais présentée comme une liaison directe à une montre. COROS MCP officiel (https://support.coros.com/hc/fr/articles/53181619102996-D%C3%A9velopper-sur-COROS-MCP) : OAuth individuel, interrogation, pas de webhook. ICE-WATCH vers Apple Santé : HealthKit nécessite une application native autorisée, pas d’accès direct PWA. Aucun connecteur automatique supplémentaire n’est activé dans cette version ; aucun changement Garmin ni des consentements équipe/supporter.
+
+### Import de résumés sportifs
+Import local d’un tableau JSON (20 activités au maximum, schéma strict date, sport, seconds, km nullable, provider) ; génération des identifiants par hash, aperçu puis consentement, même contrôle de doublons et relecture serveur que l’import fichier. Aucun accès automatique, jeton externe, note, GPS ou donnée de santé. Le coach ne doit fournir que des données réellement lues. L’import reste explicitement manuel.
