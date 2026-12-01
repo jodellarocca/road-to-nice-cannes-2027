@@ -61,3 +61,5 @@ Import local d’un tableau JSON (20 activités au maximum, schéma strict date,
 
 ## États et sauvegardes (7.8)
 Le carnet distingue chargement, prêt sans sauvegarde datée, synchronisé, modifications en attente, enregistrement, erreur et conflit. La dernière sauvegarde datée est issue de la réponse du serveur, et effacée à la déconnexion. Synchroniser maintenant relit le carnet lorsqu’il est propre, ou enregistre les modifications en attente. Aucun changement de format, de planning ou d’automatisation Garmin. Les sauvegardes JSON et la restauration restent disponibles.
+
+Les notifications distinguent autorisation système, abonnement serveur vérifié, état non confirmé et test accepté. Le dernier essai enregistré n’est pas assimilé à une réception. Les préférences affichent l’état du carnet, sans prétendre qu’une écriture en attente est déjà sauvegardée. Les réponses d’opérations d’un ancien compte sont ignorées ; aucune modification des déclencheurs ou du protocole push serveur.
