@@ -9,6 +9,7 @@ export function configuredSupporters(raw,accounts,secret,team){
   return {id:createHmac('sha256',secret).update('road-supporters-v1:'+JSON.stringify([team.id,emails])).digest('hex'),emails:new Set(emails)};
  }catch{return null}
 }
+export function recipientToken(secret,audience,viewer,memberId){return createHmac('sha256',secret).update('road-supporter-recipient-v1:'+JSON.stringify([audience,viewer,memberId])).digest('hex')}
 export function roleFor(email,accounts,supporters){if(accounts.has(email))return 'athlete';if(supporters?.emails.has(email))return 'supporter';return null}
 export function supporterMember(snapshot,team,audience,id){
  const t=cleanTeam(snapshot?.team);if(!audience||t.supporterGroup!==audience.id)return null;
@@ -26,6 +27,6 @@ export function createSupporter({cfg,team,audience,google,latestCarnet,json,acco
   if(req.method!=='GET')return json(res,405,{error:'read only'});
   const reads=await Promise.allSettled(team.members.map(async email=>{const sheet=cfg.accounts.get(email),range=encodeURIComponent("'Sauvegardes application'!A1:D"),data=await google(sheet,'/values/'+range+'?valueRenderOption=UNFORMATTED_VALUE'),last=latestCarnet(data.values);return supporterMember(last.raw?JSON.parse(last.raw):{},team,audience,accountId({email}))}));
   const members=reads.filter(r=>r.status==='fulfilled'&&r.value).map(r=>r.value),today=clock().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
-  return json(res,200,{...supporterDashboard(members,today),unavailable:reads.filter(r=>r.status==='rejected').length});
+  const dashboard=supporterDashboard(members,today);dashboard.members=dashboard.members.map((m,i)=>({...m,target:recipientToken(cfg.secret,audience.id,p.email,members[i].id)}));return json(res,200,{...dashboard,unavailable:reads.filter(r=>r.status==='rejected').length});
  };
 }
