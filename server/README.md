@@ -74,3 +74,6 @@ Pictogrammes SVG intégrés aux cartes courtes (aucun service d’images externe
 
 ### 7.9.2 — État du coach ChatGPT
 Le coach local ROAD, la lecture du planning et la récupération du lien individuel ont des états distincts. L’autorisation Google Drive du ChatGPT personnel demeure externe et non vérifiable par ROAD. Le lien n’est pas une preuve de connexion : le test copiable demande une lecture réelle du planning sans modification. Les liens sont effacés en cas de réponse non confirmée ou de verrouillage du compte. Aucun jeton ChatGPT, partage automatique, changement de modèle de données ou de programme.
+
+### 7.9.3 — Répertoire ROAD
+Accès global placé avant le contenu de chaque vue, répertoire organisé selon les huit rubriques, recherche par mots-clés ou nom de rubrique, raccourcis de début de page sans modifier l'organisation des données. Les liens ouvrent les groupes imbriqués. Aucun changement de programme, d'autorisation, de stockage ou d'automatisation. La 7.9.3 inclut la clarification ChatGPT 7.9.2 testée précédemment.
