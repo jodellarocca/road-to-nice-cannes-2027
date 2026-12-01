@@ -105,3 +105,5 @@ html[data-theme=dark]{--bg:#0c1424;--card:#142036;--ink:#edf3ff;--muted:#a9b8d1;
 .supporter-cheers-box,.supporter-cheer{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.supporter-cheer-actions{display:flex;flex-wrap:wrap;gap:6px}.supporter-cheer-actions button{min-height:44px;background:var(--soft);border:1px solid var(--line);padding:8px 10px;border-radius:10px}.supporter-cheer-actions button:disabled{opacity:.55}.supporter-cheers-box .textbtn{min-height:44px}
 
 #uAutoGearStatus{overflow-wrap:anywhere}#uAssignExclude{margin-top:8px}
+
+#monthlyCanvas{display:block;width:min(100%,420px);height:auto;margin:14px auto;border-radius:16px;box-shadow:var(--shadow)}#monthlyCanvas[hidden]{display:none}.monthly-actions{display:flex;flex-wrap:wrap;gap:8px}.monthly-actions button{min-height:44px}#monthlyStats p,#monthlyResults p{margin:6px 0}
