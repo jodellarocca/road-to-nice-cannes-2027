@@ -42,3 +42,19 @@ jobs:
           if curl --silent --show-error --fail --head --connect-timeout 10 --max-time 40 "$base/supporter" >/dev/null; then echo "Page supporter disponible"; else failed=1; fi
           test "$failed" = 0
           echo "Lecteur PDF disponible ; accès anonyme aux six routes privées refusé."
+
+      - name: Rattraper un éventuel rappel du matin après déploiement
+        if: github.event_name == 'push'
+        continue-on-error: true
+        shell: bash
+        env:
+          ROAD_PUSH_CRON_TOKEN: ${{ secrets.ROAD_PUSH_CRON_TOKEN }}
+        run: |
+          set -euo pipefail
+          local_time=$(TZ=Europe/Paris date +%H%M)
+          if [[ "$local_time" < "0715" || "$local_time" > "1059" ]]; then echo "Hors créneau de rappel ; aucun envoi."; exit 0; fi
+          if [[ -z "$ROAD_PUSH_CRON_TOKEN" ]]; then echo "Déclencheur non configuré."; exit 1; fi
+          result=$(mktemp)
+          trap 'rm -f "$result"' EXIT
+          curl --silent --show-error --fail --connect-timeout 15 --max-time 120 --retry 1 --retry-delay 10 -X POST -H "Authorization: Bearer $ROAD_PUSH_CRON_TOKEN" https://road-to-nice-cannes-2027.onrender.com/api/push/daily -o "$result"
+          python3 -c 'import json,sys,re; r=json.load(open(sys.argv[1])); d=r.get("diagnostics", {}); safe={k:v for k,v in d.items() if re.fullmatch(r"[a-z0-9_]{1,60}",k) and type(v) is int}; print("Rattrapage matin — Acceptés:",r.get("accepted") if type(r.get("accepted")) is int else "?", "Échecs:",r.get("failed") if type(r.get("failed")) is int else "?", "Diagnostic:",safe); sys.exit(0 if r.get("ok") is True else "Dispatch non confirmé")' "$result"
