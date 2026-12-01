@@ -49,3 +49,6 @@ Identité éditoriale individuelle facultative dans `studio`, synchronisée avec
 
 ## ROAD Studio photo (7.5)
 Cinq compositions : classique, immersive, éditoriale, storytelling et fond transparent avec panneau de lecture. Images JPEG/PNG/WebP ≤15 Mo et 40 Mpx, réduites localement à 2400 px, cadrage réglable par zoom et position, voile sombre borné et adoucissement par rééchantillonnage. La capture utilise le sélecteur natif compatible du navigateur ; HEIC non accepté directement. Aucune photo ni réglage de photo dans le carnet, aucun upload. URL objet libérée après lecture ; photo, export en attente et aperçu invalidés sur changement de compte, retrait ou verrouillage. Le PNG est recomposé sans métadonnées originales. Les images peuvent elles-mêmes révéler des personnes/lieux : aperçu et export volontaires. Les contrôles et les trois modèles 7.4 sont conservés.
+
+## Éditeur photo (7.6)
+Éditeur plein écran à aperçu fixe et contrôles défilants, glisser directement sur la photo (un doigt/souris), format et réinitialisation accessibles. Les curseurs restent disponibles en mode manuel. Voile 0–90 %, 25 % par défaut avec dégradé local de lisibilité ; adoucissement réel par flou séparable, pas de mosaïque. Le canvas d’aperçu est effacé à la fermeture ou au verrouillage, sans téléversement. Les exports existants restent identiques en dimensions et en données.
