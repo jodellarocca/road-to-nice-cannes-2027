@@ -58,3 +58,6 @@ La session Google vérifiée affiche le compte authentifié uniquement dans son 
 
 ### Import de résumés sportifs
 Import local d’un tableau JSON (20 activités au maximum, schéma strict date, sport, seconds, km nullable, provider) ; génération des identifiants par hash, aperçu puis consentement, même contrôle de doublons et relecture serveur que l’import fichier. Aucun accès automatique, jeton externe, note, GPS ou donnée de santé. Le coach ne doit fournir que des données réellement lues. L’import reste explicitement manuel.
+
+## États et sauvegardes (7.8)
+Le carnet distingue chargement, prêt sans sauvegarde datée, synchronisé, modifications en attente, enregistrement, erreur et conflit. La dernière sauvegarde datée est issue de la réponse du serveur, et effacée à la déconnexion. Synchroniser maintenant relit le carnet lorsqu’il est propre, ou enregistre les modifications en attente. Aucun changement de format, de planning ou d’automatisation Garmin. Les sauvegardes JSON et la restauration restent disponibles.

@@ -122,3 +122,5 @@ html[data-theme=dark]{--bg:#0c1424;--card:#142036;--ink:#edf3ff;--muted:#a9b8d1;
 @media(max-height:500px) and (orientation:landscape){#studioEditorCanvas{max-height:30dvh}}
 
 .road-account-state{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;background:var(--soft);display:grid;gap:6px}.road-account-state>div{display:flex;align-items:center;gap:8px}.road-account-dot{width:10px;height:10px;flex:none;border-radius:50%;background:#7f8994}.road-account-state[data-state=ok] .road-account-dot{background:#239b6a}.road-account-state[data-state=error] .road-account-dot{background:#d79535}.road-account-state p{margin:0;overflow-wrap:anywhere;font-weight:600}.road-account-state small{color:var(--muted)}
+
+.road-account-state[data-state=pending] .road-account-dot{background:#d79535}.road-account-state .carnet-status-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px}.carnet-status-actions button{min-height:44px;text-align:left}#carnetStateStamp:empty{display:none}
