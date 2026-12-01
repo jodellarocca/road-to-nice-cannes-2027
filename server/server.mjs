@@ -104,7 +104,7 @@ const importProviders=new Set(["Non précisée","Garmin","ICE-WATCH","COROS","St
 const importSports=new Set(['RUNNING','WALKING','CYCLING','LAP_SWIMMING','SWIMMING','STRENGTH_TRAINING','OTHER']);
 const validNumber=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 export function validSportImport(x){
- if(!x||!/^import-[a-f0-9]{64}$/.test(x.id||'')||!['FIT','GPX','TCX','MANUAL','STRAVA_CSV','SUMMARY_JSON'].includes(x.format)||(x.format==='STRAVA_CSV'&&x.provider!=='Strava')||(x.provider!==undefined&&!importProviders.has(x.provider))||!importSports.has(x.sport)||typeof x.name!=='string'||!x.name.trim()||x.name.length>120||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))return false;
+ if(!x||!/^import-[a-f0-9]{64}$/.test(x.id||'')||!['FIT','GPX','TCX','MANUAL','STRAVA_CSV','SUMMARY_JSON'].includes(x.format)||(x.format==='STRAVA_CSV'&&x.provider!=='Strava')||(x.format==='SUMMARY_JSON'&&(!importProviders.has(x.provider)||x.hr!==null||x.elevation!==null))||(x.provider!==undefined&&!importProviders.has(x.provider))||!importSports.has(x.sport)||typeof x.name!=='string'||!x.name.trim()||x.name.length>120||!/^\d{4}-\d{2}-\d{2}$/.test(x.date||''))return false;
  const d=new Date(x.date+'T12:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==x.date||x.date<'1990-01-01'||x.date>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'}))return false;
  return validNumber(x.seconds,1,604800)&&(x.km===null||validNumber(x.km,0,5000))&&(x.hr===null||validNumber(x.hr,20,250))&&(x.elevation===null||validNumber(x.elevation,0,100000));
 }
