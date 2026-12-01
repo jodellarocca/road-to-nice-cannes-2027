@@ -68,3 +68,6 @@ Les imports de résumés coach présentent un état de validation/envoi/résulta
 
 ## Formulaires mobiles (7.9)
 Système de styles commun aux champs, zones de texte, sélecteurs natifs, fichiers, cases à cocher et boutons de validation (thèmes clair/sombre, focus visible, tailles tactiles). Les choix courts explicitement sélectionnés utilisent des cartes tactiles reliées au select natif d'origine : valeurs et événements conservés, remise à zéro, désactivation et lecture privée respectées. Les menus longs, dates, heures, fichiers et listes dynamiques restent des contrôles natifs. RPE : grille tactile 0–10, libellé et validation explicite, brouillon local à l'interface et réinitialisation sur verrouillage. Aucun changement de format, de données personnelles ou d'automatisation.
+
+### 7.9.1 — Choix réellement illustrés
+Pictogrammes SVG intégrés aux cartes courtes (aucun service d’images externe), quatre visages du ressenti, repères de sensations musculaires, RPE avec valeur visible et bandes d’intensité, quatre colonnes sur petits écrans pour garder des cibles tactiles. Notes de séance avec aide de saisie. Valeurs, événements, consentements et mécanismes de sauvegarde inchangés. Tests navigateur sur DOM réel et dimensions ; pas une validation physique iPhone.

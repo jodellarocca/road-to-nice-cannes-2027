@@ -169,3 +169,35 @@ html[data-theme=dark]{--field:#0f1b30;--field-line:#61738e;--choice-bg:#253c60;-
 .daily-feeling-buttons button{min-height:58px}.daily-feeling-buttons button[aria-pressed=true]::after{content:" ✓";font-weight:800}
 @media(max-width:420px){.view .academy-inputs{grid-template-columns:1fr;gap:3px}.view .history-filter{flex-wrap:wrap}.view .history-filter select{max-width:100%;width:100%}.road-rpe-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.view :is(input,textarea,select){transition:none}}
+
+
+/* Visual form controls, not just restyled dropdowns. */
+.road-illustrated-choices{gap:10px;margin:9px 0 18px}
+.road-illustrated-choices button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;min-height:96px;text-align:left;padding:13px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 2px 6px #152b5010;font-weight:650}
+.road-illustrated-choices[data-columns=one] button{flex-direction:row;align-items:center;justify-content:flex-start;min-height:68px;padding-right:35px}
+.road-choice-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:var(--soft);color:var(--accent)}
+.road-choice-icon svg{width:24px;height:24px;display:block}
+.road-choice-name{font-size:14px;line-height:1.35;max-width:100%}
+.road-illustrated-choices button .road-choice-mark{position:absolute;right:10px;top:10px;display:grid;place-items:center;width:21px;height:21px;margin:0;border-radius:50%;background:#245fc4;color:#fff;font-size:12px;line-height:1}
+.road-illustrated-choices button[aria-pressed=true]{border:2px solid var(--choice-line);box-shadow:none;background:var(--choice-bg);padding:12px 11px}
+.road-illustrated-choices[data-columns=one] button[aria-pressed=true]{padding-right:34px}
+.daily-feeling-buttons .road-feeling-card{position:relative;min-height:104px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;border-radius:17px;border-color:var(--line);background:var(--card)}
+.road-feeling-face{font-size:33px;line-height:1.2}
+.road-feeling-name{font-size:14px}
+.daily-feeling-buttons .road-feeling-card[aria-pressed=true]{border-color:var(--choice-line);background:var(--choice-bg)}
+.daily-feeling-buttons .road-feeling-card[aria-pressed=true]::after{position:absolute;right:10px;top:8px;color:var(--accent)}
+.road-muscle-card{display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:left}
+.road-muscle-indicator{display:inline-block;width:11px;height:11px;border:2px solid var(--field-line);border-radius:50%;flex:none}
+.road-muscle-card[aria-pressed=true] .road-muscle-indicator{background:var(--accent);border-color:var(--accent)}
+.road-rpe-current{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;background:var(--soft);margin:12px 0 10px;border-radius:16px}
+.road-rpe-number{font-size:30px;font-weight:800;letter-spacing:-.05em;line-height:1.2;font-variant-numeric:tabular-nums}
+.road-rpe-description{font-size:14px;flex:1;min-width:100px}
+.road-rpe-grid{gap:8px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.road-rpe-grid button{border:1px solid var(--line);position:relative;min-height:54px;background:var(--card);border-radius:12px;overflow:hidden;padding-bottom:12px}
+.road-rpe-grid button::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:var(--rpe-tone,#8290a4)}
+.road-rpe-grid button[data-band=rest]{--rpe-tone:#8290a4}.road-rpe-grid button[data-band=easy]{--rpe-tone:#319b72}.road-rpe-grid button[data-band=moderate]{--rpe-tone:#418bc6}.road-rpe-grid button[data-band=steady]{--rpe-tone:#d69b33}.road-rpe-grid button[data-band=hard]{--rpe-tone:#df7443}.road-rpe-grid button[data-band=max]{--rpe-tone:#c94c65}
+.road-rpe-grid button[aria-pressed=true]{border-color:var(--choice-line);background:var(--choice-bg)}
+#dayNotes{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+#dayNotes textarea{min-height:144px;line-height:1.6;background:var(--field);border-radius:14px;padding:14px}
+#dayNotes .road-note-help{margin:0 0 9px;color:var(--muted);font-size:13px}
+@media(max-width:480px){.road-rpe-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

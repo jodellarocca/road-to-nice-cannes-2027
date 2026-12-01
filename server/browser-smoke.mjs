@@ -101,7 +101,7 @@ try{
  // Touch-first forms retain native values, event handlers, reset, and account restrictions.
  await connectionPage.locator('#performances [data-section="manualSport"]').first().click();
  const manual=connectionPage.locator('#manualSportForm'),choices=manual.locator('.road-choice-grid');
- await choices.locator('[data-value="CYCLING"]').click();
+ assert.equal(await choices.locator('.road-choice-icon svg').count(),7);assert.equal(await choices.locator('[data-value="CYCLING"] .road-choice-name').textContent(),'Vélo');await choices.locator('[data-value="CYCLING"]').click();
  assert.equal(await choices.locator('[data-value="CYCLING"]').getAttribute('aria-pressed'),'true');
  assert.equal(await manual.evaluate(f=>new FormData(f).get('sport')),'CYCLING');
  assert.equal(await choices.locator('[data-value="RUNNING"]').getAttribute('aria-pressed'),'false');
@@ -116,8 +116,8 @@ try{
  await connectionPage.locator('#coach [data-section="coachDaily"]').first().click();
  await connectionPage.evaluate(()=>{const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});document.dispatchEvent(new CustomEvent('road:activities',{detail:[{id:'ux-rpe',date,sport:'RUNNING',name:'Séance UX fictive',km:5,seconds:1800}]}))});
  await connectionPage.locator('#coachDaily select[aria-label="Séance à noter"]').selectOption('activity:ux-rpe');
- const rpe=connectionPage.locator('.road-rpe-grid');
- assert.equal(await rpe.locator('button').count(),11);
+ const faces=connectionPage.locator('#coachDaily .road-feeling-card');assert.equal(await faces.count(),4);assert.equal(await faces.locator('.road-feeling-face').count(),4);assert.equal(await faces.locator('[data-feeling="good"] .road-feeling-face').textContent(),'😊');await faces.locator('[data-feeling="good"]').click();assert.equal(await faces.locator('[data-feeling="good"]').getAttribute('aria-pressed'),'true');const rpe=connectionPage.locator('.road-rpe-grid');
+ assert.equal(await rpe.locator('button').count(),11);assert.equal(await rpe.locator('[data-band="moderate"]').count(),2);await connectionPage.setViewportSize({width:320,height:852});const targets=await rpe.locator('button').evaluateAll(bs=>bs.map(x=>({w:x.getBoundingClientRect().width,h:x.getBoundingClientRect().height})));assert.ok(targets.every(x=>x.w>=44&&x.h>=44),JSON.stringify(targets));await connectionPage.setViewportSize({width:393,height:852});
  await rpe.locator('[data-score="4"]').click();assert.equal(await rpe.locator('[data-score="4"]').getAttribute('aria-pressed'),'true');assert.match(await connectionPage.locator('.road-rpe-current').innerText(),/4\/10 · Modéré/);
  assert.equal(await connectionPage.evaluate(()=>!!JSON.parse(window.roadPrivate.getItem('road-coach-journal-v1')||'{}').rpe?.['activity:ux-rpe']),false);
  await connectionPage.evaluate(()=>document.dispatchEvent(new CustomEvent('road:recovery',{detail:[]})));
@@ -129,7 +129,7 @@ try{
  await connectionPage.evaluate(()=>window.roadPrivate.lock());
  assert.equal(await choices.locator('[data-value="RUNNING"]').isDisabled(),true);
  assert.equal(await connectionPage.locator('.road-rpe-grid').count(),0);
- console.log('Mobile forms: native form value, reset, disabled state, touch sizes, responsive widths, explicit RPE save including zero and private lock OK');
+ console.log('Visual forms: seven sport SVG icons, four actual feeling faces, selected state, RPE color bands and 44px targets at 320px, existing form and private save behavior OK');
  assert.equal(await connectionPage.locator('#googleAccountEmail').textContent(),'');assert.equal(await connectionPage.locator('#summaryImportText').inputValue(),'');assert.equal(await connectionPage.locator('#summaryImportApply').isDisabled(),true);assert.equal(await connectionPage.locator('#googleAccountLabel').textContent(),'Non connecté');assert.equal(await connectionPage.locator('#carnetStateLabel').textContent(),'Non connecté');assert.equal(await connectionPage.locator('#carnetStateStamp').textContent(),'');assert.equal(await connectionPage.locator('#summaryImportStateLabel').textContent(),'Compte à connecter');assert.deepEqual(connectionErrors,[]);await connectionPage.close();console.log('Connections: authenticated email, read failure without reconnect, successful refresh, preview consent, duplicate handling and lock OK');
  assert.deepEqual(errors,[]);console.log('Browser smoke: navigation, search, week change, import disclosure, responsive widths and JS errors OK');
 }finally{await browser?.close();server.kill()}
