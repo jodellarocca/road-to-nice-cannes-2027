@@ -16,8 +16,8 @@ export function createTeam({cfg,raw,google,latestCarnet,json,accountId,supporter
   if(!team||!team.members.includes(p.email))return json(res,200,{configured:false,members:[]});
   const audience=supporterAudience?.id||'';
   const own=sharedView(await read(p.email),team.id,accountId(p));
-  if(!own)return json(res,200,{configured:true,group:team.id,supporterAudience:audience,capacity:team.members.length,participating:false,members:[]});
+  if(!own)return json(res,200,{configured:true,group:team.id,supporterAudience:audience,supporterAccounts:supporterAudience?[...supporterAudience.emails]:[],capacity:team.members.length,participating:false,members:[]});
   const results=await Promise.allSettled(team.members.filter(e=>e!==p.email).map(async email=>sharedView(await read(email),team.id,accountId({email}))));
-  return json(res,200,{configured:true,group:team.id,supporterAudience:audience,capacity:team.members.length,participating:true,members:filterInteractions(filterResponses([own,...results.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)])),unavailable:results.filter(x=>x.status==='rejected').length});
+  return json(res,200,{configured:true,group:team.id,supporterAudience:audience,supporterAccounts:supporterAudience?[...supporterAudience.emails]:[],capacity:team.members.length,participating:true,members:filterInteractions(filterResponses([own,...results.filter(x=>x.status==='fulfilled'&&x.value).map(x=>x.value)])),unavailable:results.filter(x=>x.status==='rejected').length});
  }
 }
