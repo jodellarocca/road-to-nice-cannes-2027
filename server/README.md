@@ -32,3 +32,6 @@ Les tests CI doivent réussir avant la mise à jour de main. Le workflow road-de
 
 ## Correctif 7.0.1 — lecteur PDF
 Le contrôle de production 7.0 a confirmé la version et la configuration mais a reçu HTTP 404 sur le lecteur PDF. Build Render recommandé : `npm install --ignore-scripts --no-audit --no-fund --omit=optional && npm test`. Start : `npm start`. Un script prestart tente une installation bornée seulement si les deux fichiers PDF.js manquent ; sans scripts npm tiers ni secrets applicatifs transmis au processus. En cas d’échec, les autres modules restent disponibles. Si Render utilise `node server/server.mjs` directement, le prestart n’est pas exécuté : corriger le build dans le tableau de bord. Aucun CDN ni transfert de fichier sportif. `/health` expose seulement la disponibilité technique du lecteur, et l’import indique explicitement si le PDF est indisponible.
+
+## Accès supporter (7.1)
+Voir `server/TEAM.md` : ajouter la variable secrète `ROAD_SUPPORTERS_JSON` (tableau JSON d'adresses Gmail distinctes des sportifs), redéployer puis autoriser individuellement le partage depuis Équipe. Aucun nouveau Google Sheets ni secret OAuth nécessaire. Aucun accès actif tant que cette variable n’est pas configurée et qu’un sportif n’a pas consenti.

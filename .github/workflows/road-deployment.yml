@@ -35,9 +35,10 @@ jobs:
           for path in /vendor/pdf.mjs /vendor/pdf.worker.mjs; do
             if curl --silent --show-error --fail --head --connect-timeout 10 --max-time 40 "$base$path" >/dev/null; then echo "$path : disponible"; else echo "$path : indisponible"; failed=1; fi
           done
-          for path in /api/session /api/carnet /api/team /api/sheets/values/Planning%21A1%3AG; do
+          for path in /api/session /api/carnet /api/team /api/supporter /api/sheets/values/Planning%21A1%3AG; do
             code=$(curl --silent --show-error --connect-timeout 10 --max-time 40 -o /dev/null -w '%{http_code}' "$base$path")
             if [[ "$code" == 401 ]]; then echo "$path : accès anonyme refusé"; else echo "$path : statut inattendu $code"; failed=1; fi
           done
+          if curl --silent --show-error --fail --head --connect-timeout 10 --max-time 40 "$base/supporter" >/dev/null; then echo "Page supporter disponible"; else failed=1; fi
           test "$failed" = 0
-          echo "Lecteur PDF disponible ; accès anonyme aux quatre routes privées refusé."
+          echo "Lecteur PDF disponible ; accès anonyme aux cinq routes privées refusé."
