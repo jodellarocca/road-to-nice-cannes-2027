@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const key='road-notifications-v1',version='7.9.3',categories=['training','races','coach','updates','feedback','team'];
+const key='road-notifications-v1',version='7.10.0',categories=['training','races','coach','updates','feedback','team'];
 const defaults=()=>({read:[],prefs:{training:true,races:true,coach:true,updates:true,feedback:true,team:true}});
 const dayKey=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
 const shift=(day,n)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
