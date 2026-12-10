@@ -19,7 +19,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  // No actual accounts, credentials or private records are used.
  await page.route('**/api/session',r=>r.fulfill({status:401,contentType:'application/json',body:'{}'}));
- await page.goto(base+'/#accueil');await page.locator('#mobile .navbtn').last().waitFor();
+ await page.goto(base+'/#accueil');await page.locator('#mobile .navbtn').last().waitFor();await page.locator('#personalSpaceShortcut').click();await page.locator('#uNav').waitFor({state:'visible'});await page.locator('#segmentShortcut').click();await page.locator('#uSegments').waitFor({state:'visible'});await page.locator('#mobile [data-go="accueil"]').click();
  assert.equal(await page.locator('#mobile .navbtn').count(),6);assert.equal(await page.locator('#mobile .navbtn[data-go]').count(),5);
  for(const id of ['planning','coach','performances','equipe','accueil']){await page.locator('#mobile [data-go="'+id+'"]').click();await page.locator('#'+id+'.view').waitFor({state:'visible'});}
  await page.locator('#mobile [data-go="planning"]').click();const old=await page.locator('#selectedDate').getAttribute('data-date');await page.locator('#weekNext').click();const next=await page.locator('#selectedDate').getAttribute('data-date');assert.equal(Date.parse(next)-Date.parse(old),7*86400000);
