@@ -70,7 +70,7 @@ const $=i=>document.getElementById(i),fmt=(x,n=1)=>Number(x).toLocaleString('fr-
 let acts=[],rec=[],plan=[],okA=false,okR=false,okP=false,feeling='',feelingDay='',journal=cleanJournal({}),journalNotice='',selectedRpe='',rpeDraft=null,refreshRpeSync=null;
 const store=window.roadPrivate;
 function readJournal(){try{return store?.ready?cleanJournal(JSON.parse(store.getItem(JOURNAL_KEY)||'{}')):cleanJournal({})}catch{return cleanJournal({})}}
-function saveJournal(x){const j=cleanJournal(x);if(!store?.ready||!store.setItem(JOURNAL_KEY,JSON.stringify(j))){journalNotice='Enregistrement impossible : carnet non disponible ou limite atteinte.';renderDaily();return false}journal=j;journalNotice='Modification prise en compte dans le carnet.';document.dispatchEvent(new Event('road:coach-journal'));renderDaily();return true}
+function saveJournal(x){const j=cleanJournal(x);try{const prior=JSON.parse(store?.getItem(JOURNAL_KEY)||'{}');if(Array.isArray(prior.requests))j.requests=prior.requests}catch{}if(!store?.ready||!store.setItem(JOURNAL_KEY,JSON.stringify(j))){journalNotice='Enregistrement impossible : carnet non disponible ou limite atteinte.';renderDaily();return false}journal=j;journalNotice='Modification prise en compte dans le carnet.';document.dispatchEvent(new Event('road:coach-journal'));renderDaily();return true}
 window.roadCoachJournal={adaptation(date,p){const d=decisionFor(readJournal(),date,p);return d?.status==='accepted'?adaptation(d.kind):''}};
 function updateDay(now,patch){saveJournal({...journal,days:{...journal.days,[now]:{f:'',m:null,...journal.days[now],...patch}}})}
 function journalUI(box,now,d){
@@ -137,4 +137,24 @@ document.addEventListener('road:save-state',()=>refreshRpeSync?.());document.add
 function openFeedback(){const btn=document.querySelector('[data-go="univers"][data-section="uCoach"]');if(btn)btn.click();else location.hash='univers';requestAnimationFrame(()=>document.querySelector('.daily-journal-section')?.scrollIntoView({block:'start'}));}
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='road-open-feedback')openFeedback()});
 const feedbackUrl=new URL(location.href);if(feedbackUrl.searchParams.get('feedback')==='1'){feedbackUrl.searchParams.delete('feedback');history.replaceState(null,'',feedbackUrl.href);openFeedback();}
+})();
+;(()=>{'use strict';
+const key='road-coach-journal-v1';
+function cleanRequests(raw){const seen=new Set(),out=[];for(const r of Array.isArray(raw)?raw:[]){if(!r||typeof r.id!=='string'||!r.id||r.id.length>100||seen.has(r.id)||typeof r.title!=='string'||!r.title.trim())continue;seen.add(r.id);out.push({id:r.id,title:r.title.trim().slice(0,120),detail:typeof r.detail==='string'?r.detail.trim().slice(0,600):'',sent:r.sent===true});if(out.length===40)break}return out}
+globalThis.ROAD_COACH_REQUESTS={cleanRequests};
+if(typeof document==='undefined')return;
+const $=id=>document.getElementById(id),store=window.roadPrivate;
+const status=$('coachRequestsStatus'),body=$('coachRequestsBody'),form=$('coachRequestsForm');if(!status||!body||!form)return;
+function read(){try{const j=JSON.parse(store?.getItem(key)||'{}');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch{return {}}}
+function entries(){return cleanRequests(read().requests)}
+function save(list){if(!store?.ready||!store.setItem(key,JSON.stringify({...read(),requests:cleanRequests(list)}))){status.textContent='Enregistrement impossible. Vérifie ton carnet privé.';return false}render();status.textContent='Liste mise à jour. Synchronisation du carnet en cours.';return true}
+function button(label,action){const b=document.createElement('button');b.type='button';b.className='textbtn';b.textContent=label;b.addEventListener('click',action);return b}
+function text(tag,value,cls){const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e}
+function render(){const ready=!!store?.ready;body.hidden=!ready;status.textContent=ready?'Liste enregistrée dans ton carnet privé.':'Connecte ton compte pour accéder à ta liste privée.';const home=$('coachRequestsHomeCount'),pending=$('coachRequestsPending'),sent=$('coachRequestsSent');pending.replaceChildren();sent.replaceChildren();$('coachRequestsCount').textContent='';if(!ready){home.textContent='Retrouve les éléments à préparer.';return}const list=entries(),count=list.filter(r=>!r.sent).length;home.textContent=count?count+' élément'+(count===1?'':'s')+' en attente':'Aucun élément en attente';$('coachRequestsCount').textContent='('+count+')';if(!count)pending.append(text('p','Aucun élément à transmettre.','muted'));if(!list.some(r=>r.sent))sent.append(text('p','Aucun élément transmis.','muted'));for(const r of list){const row=document.createElement('div');row.className='coach-upcoming';row.append(text('strong',r.title));if(r.detail)row.append(text('p',r.detail));row.append(button(r.sent?'Remettre en attente':'Marquer comme transmis',()=>save(entries().map(x=>x.id===r.id?{...x,sent:!x.sent}:x))));row.append(button('Supprimer',()=>{if(confirm('Supprimer cet élément de ta liste ?'))save(entries().filter(x=>x.id!==r.id))}));(r.sent?sent:pending).append(row)}$('coachRequestsVideo').disabled=list.some(r=>r.id==='video-foulee')||list.length>=40}
+function add(title,detail,id){const list=entries();if(list.length>=40){status.textContent='Liste pleine : supprime un ancien élément avant d’en ajouter un.';return false}return save([...list,{id,title,detail,sent:false}])}
+form.addEventListener('submit',e=>{e.preventDefault();const title=form.elements.title.value.trim();if(!title)return;if(add(title,form.elements.detail.value,crypto.randomUUID()))form.reset()});
+$('coachRequestsVideo').addEventListener('click',()=>{if(!entries().some(r=>r.id==='video-foulee'))add('Bilan vidéo de ma foulée','Filmer au ralenti, de profil, de face et de dos, à allure facile puis soutenue, sur de courtes portions. Transmettre les vidéos au coach.','video-foulee')});
+document.addEventListener('road:private-state',()=>{if(!store?.ready)form.reset();render()});
+document.addEventListener('road:save-state',()=>{if(!store?.ready)return;if(store.saveState==='synced')status.textContent='Liste synchronisée dans ton carnet privé.';if(['error','conflict'].includes(store.saveState))status.textContent='Synchronisation à vérifier dans les réglages.'});
+render();
 })();
